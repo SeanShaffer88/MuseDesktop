@@ -2,6 +2,13 @@
 
 The release notes MuseDesktop shows on the first launch of a new version (S9 #82). This file is generated from CHANGELOG.md's current-version section at release time (see RELEASE_CHECKLIST.md) — do not edit it by hand; a test pins it to the changelog so the two can't drift.
 
+## [2.5.1] - 2026-11-28
+
+### Added
+
+- Local AI and scripts can now see which commands are available and preview a launch without opening the app.
+- Open the command palette directly from a shortcut or terminal.
+
 ## [2.5.0] — 2026-11-11
 
 ### Added
