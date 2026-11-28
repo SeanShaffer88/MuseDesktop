@@ -6,6 +6,10 @@ Versions 0.6.0–0.14.0 below were internal development builds of the 100-enhanc
 
 ## [Unreleased]
 
+## [2.5.1] - 2026-11-28
+
+### Added
+
 - Local AI and scripts can now see which commands are available and preview a launch without opening the app.
 - Open the command palette directly from a shortcut or terminal.
 
