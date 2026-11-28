@@ -703,3 +703,7 @@ The deliberate session snapshot now includes up to 10 sanitized `muse.ai` paths 
 - **Binding:** the pill reads Core's `SpeechPlaybackController` (state, current index, segment count, rate) and follows its StateChanged / SegmentStarted events. The buttons do not drive the controller directly for pause and stop — the controller cannot pause or release the synthesizer — so Pause/Resume and Stop route through the main window's existing engine paths (status lines included). The speed steps do call `SetRate` directly: the rate is pure controller state, read by the engine as each segment starts.
 - **Speed is step buttons now, not a cycle:** − / + move one quarter step on the controller's 0.5×–2× grid (the old button cycled Core's five `SpeechSpeed` stops). The label always carries the decimal ("1.0×", "0.75×"), and the step at a clamp end dims, since a step there would change nothing.
 - **Unverified until SEAN's field pass:** the pill's live docking (owner move/resize and minimize/restore mid-reading, tray hide and return), its placement at mixed DPI, and a Narrator pass over the bar in both languages.
+
+## Offline command help and launch preview
+
+Use the same parser and launch rules as the window. Respond before reading personal settings or waking a running instance; normal launch options still go through the app lock and prompts.

@@ -39,6 +39,9 @@ public enum LaunchIntentKind
 
     /// <summary>Close cleanly because an update is installing (R7D): the installer detected this instance, asked it to exit so the program files can be replaced, and reopens the app when the install finishes. The one intent that applies IMMEDIATELY — never queued behind the app lock (exiting reveals nothing; the lock re-engages at the next launch) and never a show/navigation: the window is not brought forward for it, including when the app is hidden in the tray.</summary>
     ExitForUpdate,
+
+    /// <summary>Show the window and open its command palette.</summary>
+    OpenCommandPalette,
 }
 
 /// <summary>
@@ -71,6 +74,8 @@ public sealed record LaunchIntent(LaunchIntentKind Kind, string? ProfileId = nul
             return new LaunchIntent(LaunchIntentKind.OpenSettings);
         if (options.OpenDownloads)
             return new LaunchIntent(LaunchIntentKind.OpenDownloads);
+        if (options.OpenCommandPalette)
+            return new LaunchIntent(LaunchIntentKind.OpenCommandPalette);
         if (options.OpenHome)
             return new LaunchIntent(LaunchIntentKind.GoHome);
         if (options.QuickDictate)

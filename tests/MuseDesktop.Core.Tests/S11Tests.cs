@@ -236,6 +236,7 @@ public class S11Tests
     [InlineData(LaunchIntentKind.GoHome)]
     [InlineData(LaunchIntentKind.OpenSettings)]
     [InlineData(LaunchIntentKind.OpenDownloads)]
+    [InlineData(LaunchIntentKind.OpenCommandPalette)]
     [InlineData(LaunchIntentKind.ShowHelp)]
     [InlineData(LaunchIntentKind.QuickDictate)]
     [InlineData(LaunchIntentKind.SwitchProfile)]

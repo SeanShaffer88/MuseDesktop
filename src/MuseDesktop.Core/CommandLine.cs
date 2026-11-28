@@ -37,6 +37,9 @@ public sealed class CommandLineOptions
     /// <summary>Open the Downloads window (S11 #100; the Jump List's Downloads-adjacent routes and scripts use this).</summary>
     public bool OpenDownloads { get; init; }
 
+    /// <summary>Open the command palette using the normal app lock.</summary>
+    public bool OpenCommandPalette { get; init; }
+
     /// <summary>Quick dictate (S11 #97): show the window and focus the Muse page, ready for Muse's own voice button. The tray item and the Jump List task ride this flag.</summary>
     public bool QuickDictate { get; init; }
 
@@ -66,6 +69,7 @@ public static class CommandLine
         var safeMode = false;
         var openHome = false;
         var openDownloads = false;
+        var openCommandPalette = false;
         var quickDictate = false;
         var showHelp = false;
         var showVersion = false;
@@ -101,6 +105,10 @@ public static class CommandLine
             else if (arg.Equals("--downloads", StringComparison.OrdinalIgnoreCase))
             {
                 openDownloads = true;
+            }
+            else if (arg.Equals("--palette", StringComparison.OrdinalIgnoreCase))
+            {
+                openCommandPalette = true;
             }
             else if (arg.Equals("--dictate", StringComparison.OrdinalIgnoreCase))
             {
@@ -155,6 +163,7 @@ public static class CommandLine
             ProfileId = profileId,
             OpenHome = openHome,
             OpenDownloads = openDownloads,
+            OpenCommandPalette = openCommandPalette,
             QuickDictate = quickDictate,
             ShowHelp = showHelp,
             ShowVersion = showVersion,
@@ -185,11 +194,15 @@ public static class CommandLineUsage
         "  --home           Open at the Muse home page.\n" +
         "  --settings       Open the Settings window.\n" +
         "  --downloads      Open the Downloads window.\n" +
+        "  --palette        Open the command palette.\n" +
         "  --dictate        Open MuseDesktop ready for voice input (Quick dictate).\n" +
         "  --safe-mode      Start at the home page and skip the update check.\n" +
         "                   The app lock still applies. Launch-time only: it has\n" +
         "                   no effect on an instance that is already running.\n" +
         "  --help           Show this text and exit.\n" +
+        "  --help-json       Print command-line usage as JSON without opening the app.\n" +
+        "  --preview-launch-json [options]\n" +
+        "                   Preview the selected app action without running it.\n" +
         "  --version        Show the MuseDesktop version and exit.\n" +
         "  --exit-for-update\n" +
         "                   Ask the running instance to close (the installer\n" +

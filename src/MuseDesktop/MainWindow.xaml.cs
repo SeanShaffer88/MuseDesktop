@@ -4086,6 +4086,10 @@ public partial class MainWindow : Window
             case LaunchIntentKind.OpenDownloads:
                 OpenDownloadsFromTray();
                 break;
+            case LaunchIntentKind.OpenCommandPalette:
+                ShowFromTray();
+                OpenPalette();
+                break;
             case LaunchIntentKind.ShowHelp:
                 ShowFromTray();
                 OnHelp(this, new RoutedEventArgs());

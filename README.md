@@ -117,6 +117,15 @@ The Settings, Downloads, and Home keys can be changed in **Settings → Keyboard
 
 ## Command line & links
 
+For local AI and scripts, use `MuseDesktop.exe --help-json` to get the app version
+and command list, or `MuseDesktop.exe --preview-launch-json --downloads` to see
+which action a launch would request. Capture standard output with your process
+runner. Both commands return one JSON object (exit 0 for success, 2 for invalid
+arguments), without opening a window, reading profile settings, or contacting
+the service. The preview cannot verify that a profile exists. Run the ordinary
+launch flags to perform an action through the app and its usual lock or prompts.
+
+
 `MuseDesktop.exe` accepts flags, and Windows accepts `musedesktop://` links — one surface that desktop shortcuts, the taskbar Jump List, and your own scripts/automation all use. If MuseDesktop is already running, a second launch doesn't open a second copy: the flags arrive as actions in the running app (a running app receiving `--settings` opens its Settings; `--profile` asks before switching, exactly like switching inside the app). While the app is locked, flags and links wait behind the lock and the newest one applies right after you unlock. Unknown flags are logged and ignored.
 
 | Flag | What it does |
@@ -126,6 +135,7 @@ The Settings, Downloads, and Home keys can be changed in **Settings → Keyboard
 | `--home` | Open at the Muse home page |
 | `--settings` | Open the Settings window |
 | `--downloads` | Open the Downloads window |
+| `--palette` | Open the command palette |
 | `--dictate` | Quick dictate: show the window with the Muse page focused, ready for Muse's voice button |
 | `--safe-mode` | Start at the home page with no automatic update check, keeping your settings — for when something's off (the app lock still applies) |
 | `--help` | Show the command-line usage in a dialog |
