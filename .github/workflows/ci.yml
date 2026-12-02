@@ -70,8 +70,8 @@ jobs:
       - name: Validate x64 installer packaging (CrimsonInstall)
         shell: pwsh
         run: |
-          $stub = Join-Path $env:RUNNER_TEMP "CrimsonInstall-v0.6.0-x64-Setup.exe"
-          Invoke-WebRequest "https://github.com/SeanShaffer88/CrimsonInstall/releases/download/v0.6.0/CrimsonInstall-v0.6.0-x64-Setup.exe" -OutFile $stub
+          $stub = Join-Path $env:RUNNER_TEMP "CrimsonInstall-v0.7.1-x64-Setup.exe"
+          Invoke-WebRequest "https://github.com/SeanShaffer88/CrimsonInstall/releases/download/v0.7.1/CrimsonInstall-v0.7.1-x64-Setup.exe" -OutFile $stub
           $version = ([xml](Get-Content src/MuseDesktop/MuseDesktop.csproj)).SelectSingleNode("//Version").InnerText
           & packaging/build-setup.ps1 -PayloadDir publish/win-x64 -Version $version -StubPath $stub -OutputDir (Join-Path $env:RUNNER_TEMP 'installer-check')
           if (-not $?) { throw "Installer packaging failed." }

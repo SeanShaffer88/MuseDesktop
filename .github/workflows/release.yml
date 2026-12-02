@@ -96,8 +96,8 @@ jobs:
           # stamped identity. -OutputName keeps MuseDesktop's
           # established asset name — the in-app updater looks for
           # exactly MuseDesktop-Setup-v<Version>-x64.exe.
-          $stub = Join-Path $env:RUNNER_TEMP "CrimsonInstall-v0.6.0-x64-Setup.exe"
-          Invoke-WebRequest "https://github.com/SeanShaffer88/CrimsonInstall/releases/download/v0.6.0/CrimsonInstall-v0.6.0-x64-Setup.exe" -OutFile $stub
+          $stub = Join-Path $env:RUNNER_TEMP "CrimsonInstall-v0.7.1-x64-Setup.exe"
+          Invoke-WebRequest "https://github.com/SeanShaffer88/CrimsonInstall/releases/download/v0.7.1/CrimsonInstall-v0.7.1-x64-Setup.exe" -OutFile $stub
           & packaging/build-setup.ps1 -PayloadDir stage -Version $env:VERSION -StubPath $stub -OutputDir release-assets -OutputName "MuseDesktop-Setup-v$env:VERSION-${{ matrix.arch }}.exe"
           if (-not $?) { throw "Installer build failed." }
           Compress-Archive -Path stage/* -DestinationPath "release-assets/MuseDesktop-v$env:VERSION-windows-${{ matrix.arch }}.zip"
