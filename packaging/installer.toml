@@ -1,0 +1,28 @@
+# MuseDesktop — CrimsonInstall packaging manifest.
+#
+# Consumed by packaging/build-setup.ps1, which packs the .NET publish
+# folder onto the CrimsonInstall stub (packager mode; schema:
+# CrimsonInstall docs/AI_PACKAGING.md, schema v0.6.0). This manifest
+# supersedes installer/MuseDesktop.nsi (NSIS), which stays in the
+# repo for history only.
+#
+# license_file and icon_file are resolved relative to this manifest at
+# pack time; build-setup.ps1 stages this file alongside the repo-root
+# LICENSE and src/MuseDesktop/muse.ico, so the plain names below are
+# what the pack step sees.
+program_name = "MuseDesktop"
+version = "2.5.1"
+tagline = "A Windows 11 x64 desktop home for Muse — independent Dual chats, multiple profiles, native window layouts and local-only preferences."
+exe_name = "MuseDesktop.exe"
+publisher = "Sean Shaffer"
+license_file = "LICENSE"
+icon_file = "muse.ico"
+install_dir_name = "MuseDesktop"
+default_scope = "user"
+default_desktop = true
+default_start_menu = true
+# Same floor the NSIS installer enforced (.onInit build check).
+min_windows_build = 22000
+# The publish folder is tens of MB of .NET assemblies; deflate keeps
+# the Setup.exe close to the old NSIS/LZMA size.
+compression = "deflate"
