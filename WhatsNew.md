@@ -2,6 +2,19 @@
 
 The release notes MuseDesktop shows on the first launch of a new version (S9 #82). This file is generated from CHANGELOG.md's current-version section at release time (see RELEASE_CHECKLIST.md) — do not edit it by hand; a test pins it to the changelog so the two can't drift.
 
+## [2.5.2] - 2026-12-01
+
+### Changed
+
+- **The Setup installer is now built with CrimsonInstall instead of NSIS.** `packaging/build-setup.ps1` packs the .NET publish folder onto the CrimsonInstall v0.6.0 stub using `packaging/installer.toml`; the release and CI workflows call it in place of makensis. Release asset names are unchanged (`MuseDesktop-Setup-vX.Y.Z-x64.exe`, the portable zip, `SHA256SUMS.txt`), so the in-app updater finds the same files as before. `installer/MuseDesktop.nsi` stays in the repo, superseded.
+- Still a per-user install with no admin prompt: program in `%LOCALAPPDATA%\Programs\MuseDesktop` (folder choice offered), Apps & Features entry, Start Menu shortcut, and the same Windows 11 floor (build 22000). One default flips: the Desktop shortcut is now ticked by default in the installer (the NSIS installer offered it unticked and remembered the choice); untick it in the installer if you don't want it.
+- **Uninstall still keeps your settings and sign-in data** — CrimsonInstall never deletes the data folders, which live outside the install folder. The difference from the NSIS installer: there is no longer an "also delete data" prompt. Uninstall always keeps the data; to remove it, delete `%APPDATA%\MuseDesktop` and the profile folders under `%LOCALAPPDATA%\MuseDesktop` by hand.
+- Differences from the NSIS installer, stated plainly:
+  - **No seamless-update handshake.** The CrimsonInstall installer does not close a running MuseDesktop, does not relaunch it after an update, and does not understand the NSIS `/S` silent switch the in-app updater passes. Until the updater is taught the new installer's ways, an in-app update opens the setup window with MuseDesktop still running — close MuseDesktop before continuing the install, and reopen it yourself afterwards. (No app code changed in this switch.)
+  - `musedesktop://` links are no longer registered by the installer. The Settings → Behavior toggle registers the scheme for the current copy, as it already did for portable installs.
+  - The install-time wipe of passwords saved by versions before v1.8.8 is gone with NSIS; the app's own startup sweep still removes those files on every launch.
+- Unverified: the new installer's install/upgrade/uninstall behaviour on a real Windows PC, and the rewired CI/release packaging steps, until each has run once. The pack itself is proven against the v2.5.1 portable zip payload (see `packaging/proof/`).
+
 ## [2.5.1] - 2026-11-28
 
 ### Added
