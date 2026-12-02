@@ -47,6 +47,31 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+
+# Run the CrimsonInstall tool with stdout/stderr redirected to files
+# and a real exit code (same fix as ytTrayDL's build-setup.ps1 and
+# ChatJimmy-Tray's build-release.ps1): the old `& $exe ... --json |
+# ConvertFrom-Json` pipe closed early in CI and failed the pack step
+# even though the pack itself succeeded.
+function Invoke-CrimsonJson([string[]]$Arguments) {
+    $tag = [guid]::NewGuid().ToString('N')
+    $stdoutPath = Join-Path ([IO.Path]::GetTempPath()) "crimson-$tag.out"
+    $stderrPath = Join-Path ([IO.Path]::GetTempPath()) "crimson-$tag.err"
+    try {
+        $argLine = ($Arguments | ForEach-Object { '"' + $_ + '"' }) -join ' '
+        $proc = Start-Process -FilePath $CrimsonInstallExe -ArgumentList $argLine -Wait -PassThru -NoNewWindow -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
+        $raw = Get-Content -LiteralPath $stdoutPath -Raw
+        if ($proc.ExitCode -ne 0) {
+            $errText = Get-Content -LiteralPath $stderrPath -Raw
+            throw "CrimsonInstall $($Arguments[0]) failed (exit $($proc.ExitCode)): $errText $raw"
+        }
+        if (-not $raw) { throw "CrimsonInstall $($Arguments[0]) produced no output" }
+        return ($raw | ConvertFrom-Json)
+    } finally {
+        Remove-Item -LiteralPath $stdoutPath, $stderrPath -Force -ErrorAction SilentlyContinue
+    }
+}
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 
 if (-not $Version) {
@@ -72,8 +97,7 @@ New-Item -ItemType Directory -Force $stage | Out-Null
 try {
     # The stub must be bundle-free. A release asset is; a previously
     # packed file is stripped back to its stub first.
-    $stubInfo = (& $CrimsonInstallExe inspect $StubPath --json | ConvertFrom-Json)
-    if ($LASTEXITCODE -ne 0) { throw "inspect failed for stub $StubPath." }
+    $stubInfo = Invoke-CrimsonJson @('inspect', $StubPath, '--json')
     $cleanStub = $StubPath
     if ($stubInfo.bundle) {
         $cleanStub = Join-Path $stage 'stub.exe'
@@ -87,18 +111,17 @@ try {
     Copy-Item (Join-Path $repoRoot 'LICENSE') $stage
     Copy-Item (Join-Path $repoRoot 'src/MuseDesktop/muse.ico') $stage
 
-    $pack = (& $CrimsonInstallExe pack `
-        --manifest (Join-Path $stage 'installer.toml') `
-        --payload $PayloadDir `
-        --stub $cleanStub `
-        --out $outFile `
-        --version $Version `
-        --json | ConvertFrom-Json)
-    if ($LASTEXITCODE -ne 0) { throw 'CrimsonInstall pack failed.' }
+    $pack = Invoke-CrimsonJson @('pack', `
+        '--manifest', (Join-Path $stage 'installer.toml'), `
+        '--payload', $PayloadDir, `
+        '--stub', $cleanStub, `
+        '--out', $outFile, `
+        '--version', $Version, `
+        '--json')
+    if (-not $pack.ok) { throw 'CrimsonInstall pack failed.' }
 
     # Verify the stamped identity and bundle against the manifest.
-    $info = (& $CrimsonInstallExe inspect $outFile --json | ConvertFrom-Json)
-    if ($LASTEXITCODE -ne 0) { throw "inspect failed for $outFile." }
+    $info = Invoke-CrimsonJson @('inspect', $outFile, '--json')
     $problems = @()
     if (-not $info.bundle) { $problems += 'output carries no bundle' }
     if (-not $info.crc_ok) { $problems += 'bundle CRC check failed' }
