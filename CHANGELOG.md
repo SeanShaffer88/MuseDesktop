@@ -4,6 +4,14 @@ All notable changes to MuseDesktop. Format follows Keep a Changelog; versions us
 
 Versions 0.6.0–0.14.0 below were internal development builds of the 100-enhancement program; they were never published as releases. Everything in them shipped together as **1.0.0** (2026-10-24).
 
+## [2.5.3] - 2026-12-02
+
+Installer-only release: the app is unchanged from 2.5.2. The setup is re-packed with CrimsonInstall v0.7.1, which fixes three installer bugs:
+
+* **Installer options work now.** The scope radios and checkboxes never held a checked state, so the installer showed no marks and silently ignored the choices at install time. Choices now register and show bold marks.
+* **The installer shows the MuseDesktop icon** in its title bar and the taskbar (the packed icon was previously hidden from Windows by a resource-ordering bug in the packager).
+* **Welcome screen cleaned up.** The tagline sits under the program name in smaller text and wraps instead of running off the edge; the version is on its own line; the license link is gone and the button is now called **Read License**; the crimson accent is darker.
+
 ## [2.5.2] - 2026-12-01
 
 ### Changed
