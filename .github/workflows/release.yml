@@ -90,15 +90,16 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force release-assets | Out-Null
-          $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
-          if (-not (Test-Path $nsis)) {
-            choco install nsis --yes --no-progress
-            if ($LASTEXITCODE -ne 0) { throw "NSIS installation failed." }
-          }
-          if (-not (Test-Path $nsis)) { throw "NSIS was not found." }
-          & $nsis "/DVERSION=$env:VERSION" "/DARCH=${{ matrix.arch }}" "/DSTAGE=$((Resolve-Path stage).Path)" installer/MuseDesktop.nsi
-          if ($LASTEXITCODE -ne 0) { throw "Installer build failed." }
-          Copy-Item "installer/MuseDesktop-Setup-v$env:VERSION-${{ matrix.arch }}.exe" release-assets/
+          # CrimsonInstall (packager mode) replaces NSIS: the stub is
+          # the pinned CrimsonInstall release asset; build-setup.ps1
+          # packs the staged publish onto it and inspect-verifies the
+          # stamped identity. -OutputName keeps MuseDesktop's
+          # established asset name — the in-app updater looks for
+          # exactly MuseDesktop-Setup-v<Version>-x64.exe.
+          $stub = Join-Path $env:RUNNER_TEMP "CrimsonInstall-v0.6.0-x64-Setup.exe"
+          Invoke-WebRequest "https://github.com/SeanShaffer88/CrimsonInstall/releases/download/v0.6.0/CrimsonInstall-v0.6.0-x64-Setup.exe" -OutFile $stub
+          & packaging/build-setup.ps1 -PayloadDir stage -Version $env:VERSION -StubPath $stub -OutputDir release-assets -OutputName "MuseDesktop-Setup-v$env:VERSION-${{ matrix.arch }}.exe"
+          if (-not $?) { throw "Installer build failed." }
           Compress-Archive -Path stage/* -DestinationPath "release-assets/MuseDesktop-v$env:VERSION-windows-${{ matrix.arch }}.zip"
       - uses: actions/upload-artifact@v6
         with:
