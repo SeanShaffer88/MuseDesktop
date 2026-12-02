@@ -69,7 +69,7 @@ Still to capture from a real run:
 
 ## Install
 
-**Installer (recommended):** download `MuseDesktop-Setup-vX.Y.Z-x64.exe` from the [Releases](../../releases) page and run it on Windows 11 x64. It's a per-user install (no admin needed): program in `%LOCALAPPDATA%\Programs\MuseDesktop` (you can pick a different folder — upgrades reuse it), a Start Menu shortcut, an optional desktop shortcut (off by default; your choice is remembered for upgrades), registration of `musedesktop://` links (see *Command line & links*), and an entry in Apps & Features for uninstalling. Uninstalling keeps your settings and sign-in data unless you choose to delete them when asked. A legacy winget manifest is retained in `packaging/winget/` but **not yet submitted** — `winget install MuseDesktop` is not live yet.
+**Installer (recommended):** download `MuseDesktop-Setup-vX.Y.Z-x64.exe` from the [Releases](../../releases) page and run it on Windows 11 x64. It's a per-user install (no admin needed), built with [CrimsonInstall](https://github.com/SeanShaffer88/CrimsonInstall): program in `%LOCALAPPDATA%\Programs\MuseDesktop` (you can pick a different folder), Desktop and Start Menu shortcuts (either can be unticked in the installer), and an entry in Apps & Features for uninstalling. `musedesktop://` links are registered from the toggle in Settings → Behavior (see *Command line & links*). Uninstalling always keeps your settings and sign-in data. Close MuseDesktop before running the installer over an existing copy. A legacy winget manifest is retained in `packaging/winget/` but **not yet submitted** — `winget install MuseDesktop` is not live yet.
 
 **Portable zip:** download `MuseDesktop-vX.Y.Z-windows-x64.zip`, unzip anywhere, and run `MuseDesktop.exe` on Windows 11 x64.
 
@@ -143,7 +143,7 @@ launch flags to perform an action through the app and its usual lock or prompts.
 
 `--background` and `--safe-mode` describe how the app *starts*, so on an already-running app they're noted in the log and otherwise ignored.
 
-Links work the same way (the installer registers the scheme for your user account; portable installs register it from the toggle in Settings → Behavior, which also reports if another app owns the scheme — MuseDesktop never overwrites someone else's registration):
+Links work the same way (register the scheme for your user account from the toggle in Settings → Behavior, which also reports if another app owns the scheme — MuseDesktop never overwrites someone else's registration):
 
 | Link | Opens |
 | --- | --- |

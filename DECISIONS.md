@@ -1,5 +1,12 @@
 # Decisions
 
+## 2026-12-01 — Setup packager switches from NSIS to CrimsonInstall
+
+- SEAN directed that MuseDesktop (with ytTrayDL, ChatJimmy-Tray and Snipit) use CrimsonInstall, his reusable installer, as its setup packager. The wiring is packaging-only: `packaging/installer.toml` + `packaging/build-setup.ps1` (pack + inspect-verify against the pinned v0.6.0 stub), called by the release and CI workflows where makensis used to run. `installer/MuseDesktop.nsi` stays in the repo, superseded. No app code changed.
+- Release asset names are deliberately unchanged (`MuseDesktop-Setup-vX.Y.Z-x64.exe`, portable zip, `SHA256SUMS.txt`): the in-app updater looks for exactly that installer name (Core `UpdateAssets`), and renaming assets to CrimsonInstall's `<Name>-v<Version>-x64-Setup.exe` convention would silently break updates for existing installs. build-setup.ps1 defaults to the CrimsonInstall name; the release workflow passes the established name via `-OutputName`.
+- Accepted losses, recorded in the CHANGELOG's Unreleased entry: the NSIS seamless-update handshake (close running app / `/S` silent / relaunch), installer-side `musedesktop://` registration (the Settings toggle already owns it), the install-time saved-password wipe (the app's startup sweep covers it), and the uninstall "also delete data" prompt (uninstall now always keeps data). The in-app updater still launches the installer with `/S`, which the new installer does not understand — until the updater is revisited, in-app updates open the setup window with the app running; that follow-up is SEAN's call, not part of this switch.
+- Verification: the pack was proven on this machine against the real v2.5.1 portable-zip payload (stamped identity + exact payload match, `packaging/proof/`). The packed installer's Windows runtime and the rewired workflow steps are Unverified until each has run once.
+
 ## 2026-11-11 — Release optional one-time approval automation as v2.5.0
 
 - The user authorized merging PR 59, tagging and releasing after final-head Windows CI passed all 1,725 tests, DOM fixtures, native smoke and installer validation. PR 59 merged at 9fa5a04fa9297c68560e7ba7f239f9e4111e85d6.
