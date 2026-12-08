@@ -4,6 +4,16 @@ All notable changes to MuseDesktop. Format follows Keep a Changelog; versions us
 
 Versions 0.6.0–0.14.0 below were internal development builds of the 100-enhancement program; they were never published as releases. Everything in them shipped together as **1.0.0** (2026-10-24).
 
+## [2.6.2] - 2026-12-08
+
+### Added
+
+- **The app measures each launch.** One time at each launch, the app records the startup time, the memory use, and the open tab count. The app writes the record to run.log. The Diagnostics report shows the record.
+
+### Changed
+
+- **The Settings window code lives in small files now.** One large file is now a set of small files. Each file holds one area of the window. The change moves code only. The app acts the same as before.
+
 ## [2.6.1] - 2026-12-08
 
 ### Fixed
