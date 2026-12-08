@@ -55,6 +55,19 @@ public class DualModeTests
         return dir?.FullName ?? throw new InvalidOperationException("Repository not found.");
     }
 
+    // MainWindow is one partial class split across MainWindow.xaml.cs and
+    // the MainWindow.*.cs files; its source is all of them together
+    // (MainWindow.xaml.cs first, the rest in name order).
+    private static string MainWindowSource()
+    {
+        var shell = Path.Combine(Root(), "src", "MuseDesktop");
+        var parts = Directory.GetFiles(shell, "MainWindow.*.cs")
+            .Where(f => !f.EndsWith("MainWindow.xaml.cs", StringComparison.Ordinal))
+            .OrderBy(f => Path.GetFileName(f), StringComparer.Ordinal);
+        return File.ReadAllText(Path.Combine(shell, "MainWindow.xaml.cs"))
+            + string.Concat(parts.Select(File.ReadAllText));
+    }
+
     [Fact]
     public void ShellUsesTwoSeparateHostsAndAResizableDividerWithoutSharedComposer()
     {
@@ -94,7 +107,7 @@ public class DualModeTests
     [Fact]
     public void EntryPointIsLockGatedAndReusesItsExistingWindow()
     {
-        var source = File.ReadAllText(Path.Combine(Root(), "src/MuseDesktop/MainWindow.xaml.cs"));
+        var source = MainWindowSource();
         var start = source.IndexOf("private void OpenDualMode()", StringComparison.Ordinal);
         Assert.True(start >= 0);
         var end = source.IndexOf("private void OpenCompareMode()", start, StringComparison.Ordinal);
