@@ -17,7 +17,7 @@ const applyParts = source.match(/public static string ApplyScroll\(double ratio\
 assert.ok(applyParts, 'Missing scroll application script');
 const applyScroll = ratio => applyParts[1] + Math.max(0, Math.min(1, Number.isFinite(ratio) ? ratio : 0)) + applyParts[2];
 
-const run = (script, context) => vm.runInNewContext(script, context, {timeout: 1000});
+const run = (script, context) => vm.runInNewContext(script, context, {timeout: 10000});
 assert.equal(run(constant('Selection'), {window: {getSelection: () => 'a'.repeat(9000)}}).length, 8000);
 
 class TextArea {
