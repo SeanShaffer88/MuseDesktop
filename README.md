@@ -82,7 +82,7 @@ Either way: the app is not code-signed yet, so Windows SmartScreen may warn on f
 | Settings | `%APPDATA%\MuseDesktop\settings.json` |
 | Dual mode | `dual-sessions.json` beside settings — safe chat paths, profile IDs, layout/zoom, named pairs, opt-in window state and explicit plaintext scratchpad notes; no query strings or composer drafts |
 | Download history | `%APPDATA%\MuseDesktop\downloads.json` (names, sizes, dates, paths, and completed/failed state of downloads — never their source URLs) |
-| Diagnostic log | `%APPDATA%\MuseDesktop\logs\musedesktop.log` (1 MB, single rollover; URLs are logged host-and-path only, never with query strings) |
+| Diagnostic log | `%APPDATA%\MuseDesktop\logs\run.log` (1 MB, single rollover; URLs are logged host-and-path only, never with query strings) |
 | Web profile (login session) | `%LOCALAPPDATA%\MuseDesktop\WebView2` for the default profile; extra profiles get sibling folders (`WebView2-<id>`) |
 | Downloads | Your Downloads folder, or the folder chosen in Settings |
 | Settings backups | `settings-backup-<date>-<time>.json` in the settings folder — written automatically before a *Reset all settings*, restorable via Settings → Import |

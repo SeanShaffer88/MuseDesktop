@@ -523,7 +523,7 @@ public class S8Tests
             AppVersion = "0.12.0",
             SafeMode = true,
             SettingsPath = @"C:\cfg\settings.json",
-            LogPath = @"C:\cfg\logs\musedesktop.log",
+            LogPath = @"C:\cfg\logs\run.log",
             ProfileDir = @"C:\cfg\WebView2",
             Runtime = RuntimeHealth.Evaluate("141.0.3537.71", false),
             Proxy = ProxyInfo.Parse(false, null, null),

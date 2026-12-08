@@ -129,7 +129,15 @@ public static class AppPaths
     public static string TempDir => Path.Combine(RootDir, "temp");
 
     public static string LogDir => Path.Combine(RootDir, "logs");
-    public static string LogPath => Path.Combine(LogDir, "musedesktop.log");
+
+    /// <summary>
+    /// The diagnostic log file. Named run.log since 2026-12-08 (SEAN's
+    /// logger standard: every Windows program ships a timestamped run.log
+    /// with secret redaction). A pre-rename musedesktop.log in the same
+    /// folder is left in place, never deleted or moved — it is the
+    /// user's own history of earlier runs.
+    /// </summary>
+    public static string LogPath => Path.Combine(LogDir, "run.log");
 
     /// <summary>
     /// The data root holding every profile's WebView2 folder, with one

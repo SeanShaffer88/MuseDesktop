@@ -7,21 +7,15 @@ namespace MuseDesktop.Core.Tests;
 
 public class CrossProgramEnhancementsTests
 {
-    private static string Source(string file)
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "MuseDesktop.sln"))) dir = dir.Parent;
-        return File.ReadAllText(Path.Combine(dir?.FullName ?? throw new InvalidOperationException(), file));
-    }
+    private static string Source(string file) =>
+        File.ReadAllText(Path.Combine(RepoPaths.Root, file));
 
     // MainWindow is one partial class split across MainWindow.xaml.cs and
     // the MainWindow.*.cs files; its source is all of them together
     // (MainWindow.xaml.cs first, the rest in name order).
     private static string MainWindowSource()
     {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "MuseDesktop.sln"))) dir = dir.Parent;
-        var shell = Path.Combine(dir?.FullName ?? throw new InvalidOperationException(), "src", "MuseDesktop");
+        var shell = Path.Combine(RepoPaths.Root, "src", "MuseDesktop");
         var parts = Directory.GetFiles(shell, "MainWindow.*.cs")
             .Where(f => !f.EndsWith("MainWindow.xaml.cs", StringComparison.Ordinal))
             .OrderBy(f => Path.GetFileName(f), StringComparer.Ordinal);

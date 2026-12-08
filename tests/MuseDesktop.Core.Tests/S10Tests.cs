@@ -363,7 +363,7 @@ public class S10Tests
         {
             AppVersion = "0.14.0",
             SettingsPath = @"C:\cfg\settings.json",
-            LogPath = @"C:\cfg\logs\musedesktop.log",
+            LogPath = @"C:\cfg\logs\run.log",
             ProfileDir = @"C:\cfg\WebView2",
             Architecture = "X64",
             WindowsVersion = "Microsoft Windows 10.0.26200",
@@ -394,7 +394,7 @@ public class S10Tests
         {
             AppVersion = "0.14.0",
             SettingsPath = @"C:\cfg\settings.json",
-            LogPath = @"C:\cfg\logs\musedesktop.log",
+            LogPath = @"C:\cfg\logs\run.log",
             ProfileDir = @"C:\cfg\WebView2",
         });
         Assert.DoesNotContain("App & PC", text);
@@ -405,7 +405,7 @@ public class S10Tests
         {
             AppVersion = "0.14.0",
             SettingsPath = @"C:\cfg\settings.json",
-            LogPath = @"C:\cfg\logs\musedesktop.log",
+            LogPath = @"C:\cfg\logs\run.log",
             ProfileDir = @"C:\cfg\WebView2",
             RecentErrors = Array.Empty<string>(),
         });
