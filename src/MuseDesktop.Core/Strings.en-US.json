@@ -912,6 +912,7 @@
   "status.opened_link_in_your_browser": "Opened link in your browser",
   "status.opening_bookmark": "Opening “{0}”…",
   "status.page_address_copied": "Page address copied",
+  "status.portable_copy_does_not_update_itself": "This is a portable copy, so it doesn't update itself — get the newest MuseDesktopPortable .paf.exe, or update it with the PortableApps Platform",
   "status.page_left_as_is_the_responsiveness": "Page left as-is — the responsiveness check is paused for 2 minutes",
   "status.printing_isn_t_available_right_now": "Printing isn't available right now",
   "status.ready": "Ready",

@@ -4255,6 +4255,11 @@ public partial class MainWindow : Window
     /// </summary>
     private void MaybeAutoCheckForUpdates()
     {
+        // v2.6.0: a portable copy never updates itself (the updater runs
+        // the Setup installer, which a portable folder must never see) —
+        // Core's PortableUpdatePolicy owns the rule.
+        if (!PortableUpdatePolicy.InAppUpdatesAllowed(AppPaths.IsPortable))
+            return;
         if (!SafeModePolicy.ShouldCheckForUpdates(_safeMode, _settings.CheckForUpdates))
             return;
         if (!UpdateSchedule.ShouldAutoCheck(
@@ -4274,6 +4279,15 @@ public partial class MainWindow : Window
     {
         if (_checkingUpdate)
             return;
+        // v2.6.0: portable copies do not check or update in-app. A
+        // manual check still answers — with the portable explanation —
+        // so the menu item never looks broken.
+        if (!PortableUpdatePolicy.InAppUpdatesAllowed(AppPaths.IsPortable))
+        {
+            if (manual)
+                SetStatus(Strings.Get(PortableUpdatePolicy.ManualCheckStatusKey));
+            return;
+        }
         _checkingUpdate = true;
         try
         {
@@ -8660,8 +8674,12 @@ public partial class MainWindow : Window
         var invoker = FocusReturn.Capture();
         // S9 #84: the rollback offer rides along when the updater has
         // a usable previous installer (kept, on-disk, this arch).
-        var rollbackPath = RollbackOffer.UsableInstallerPath(
-            _settings.PreviousInstaller, AppPaths.UpdatesDir, UpdateService.ArchToken, File.Exists);
+        // v2.6.0: never in a portable copy — a rollback launches that
+        // same Setup installer the portable gate exists to keep out.
+        var rollbackPath = PortableUpdatePolicy.InAppUpdatesAllowed(AppPaths.IsPortable)
+            ? RollbackOffer.UsableInstallerPath(
+                _settings.PreviousInstaller, AppPaths.UpdatesDir, UpdateService.ArchToken, File.Exists)
+            : null;
         var rollbackLabel = rollbackPath is not null && _settings.PreviousInstaller is not null
             ? RollbackOffer.Describe(_settings.PreviousInstaller)
             : null;

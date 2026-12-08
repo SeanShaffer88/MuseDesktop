@@ -235,6 +235,25 @@ public static class UpdateSchedule
         "Update reminders are snoozed until " + until.LocalDateTime.ToString("ddd, MMM d", CultureInfo.CurrentCulture) + ".";
 }
 
+/// <summary>
+/// Portable copies never update themselves (v2.6.0): the in-app updater
+/// downloads and runs the Setup installer, which would install over —
+/// and scatter files outside — a portable folder that the
+/// PortableApps.com Launcher manages. A portable copy is updated the
+/// portable way instead: a newer MuseDesktopPortable .paf.exe, or the
+/// PortableApps Platform's own updater. The gate lives here so both
+/// the automatic check and the manual check obey it, and the tests can
+/// pin it without the shell.
+/// </summary>
+public static class PortableUpdatePolicy
+{
+    /// <summary>True when the in-app updater may run at all: only for installed copies.</summary>
+    public static bool InAppUpdatesAllowed(bool isPortable) => !isPortable;
+
+    /// <summary>The string-catalog key for the status line a manual check shows in a portable copy.</summary>
+    public const string ManualCheckStatusKey = "status.portable_copy_does_not_update_itself";
+}
+
 // ──────────────────────── SHA256SUMS verification (S9 #81) ────────────────────────
 
 /// <summary>

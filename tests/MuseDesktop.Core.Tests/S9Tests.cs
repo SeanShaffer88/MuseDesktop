@@ -123,6 +123,26 @@ public class S9Tests
         Assert.Equal("v0.14.0", picked?.Tag);
     }
 
+    // ─────────────────── portable update gate (v2.6.0) ───────────────────
+
+    [Fact]
+    public void PortablePolicy_InstalledCopiesMayUpdateInApp() =>
+        Assert.True(PortableUpdatePolicy.InAppUpdatesAllowed(isPortable: false));
+
+    [Fact]
+    public void PortablePolicy_PortableCopiesNeverUpdateInApp() =>
+        Assert.False(PortableUpdatePolicy.InAppUpdatesAllowed(isPortable: true));
+
+    [Fact]
+    public void PortablePolicy_ManualCheckStatusKeyIsInTheCatalog()
+    {
+        // The shell shows this key's text for a manual check in a
+        // portable copy; the key must exist in the English source.
+        Assert.True(StringCatalog.Source.TryGetValue(
+            PortableUpdatePolicy.ManualCheckStatusKey, out var text));
+        Assert.False(string.IsNullOrWhiteSpace(text));
+    }
+
     // ──────────────────────── schedule + snooze (#83) ────────────────────────
 
     private static readonly DateTimeOffset Now = new(2026, 10, 24, 12, 0, 0, TimeSpan.Zero);
