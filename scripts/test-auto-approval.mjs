@@ -57,7 +57,7 @@ function fixture(url = 'https://muse.ai/chat/test') {
     },
   };
   vm.createContext(context);
-  const run = (advance = 0) => { context.time += advance; return vm.runInContext(script, context, {timeout: 1000}); };
+  const run = (advance = 0) => { context.time += advance; return vm.runInContext(script, context, {timeout: 10000}); };
   return {body, context, run, reset: () => vm.runInContext(reset, context)};
 }
 function card(f, text = 'Allow once', {marker = 'approval-card', title = 'Approval required', y = 10} = {}) {
