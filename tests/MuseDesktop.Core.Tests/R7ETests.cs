@@ -154,6 +154,19 @@ public class SettingsRailShellTests
     private static string ShellFile(string name) =>
         File.ReadAllText(Path.Combine(RepoRoot(), "src", "MuseDesktop", name));
 
+    // SettingsWindow is one partial class split across
+    // SettingsWindow.xaml.cs and the SettingsWindow.*.cs files; its
+    // source is all of them together (SettingsWindow.xaml.cs first,
+    // the rest in name order).
+    private static string ShellSettingsWindow()
+    {
+        var shell = Path.Combine(RepoRoot(), "src", "MuseDesktop");
+        var parts = Directory.GetFiles(shell, "SettingsWindow.*.cs")
+            .Where(f => !f.EndsWith("SettingsWindow.xaml.cs", StringComparison.Ordinal))
+            .OrderBy(f => Path.GetFileName(f), StringComparer.Ordinal);
+        return ShellFile("SettingsWindow.xaml.cs") + string.Concat(parts.Select(File.ReadAllText));
+    }
+
     [Fact]
     public void SettingsWindow_RailAndCards_AreWired()
     {
@@ -169,7 +182,7 @@ public class SettingsRailShellTests
                      "CardDownloads", "CardData", "CardFocus", "CardPrivacy",
                  })
             Assert.Contains($"x:Name=\"{card}\"", xaml);
-        var code = ShellFile("SettingsWindow.xaml.cs");
+        var code = ShellSettingsWindow();
         Assert.Contains("SettingsPages.Pages", code);
         Assert.Contains("SettingsPages.PageForSection", code);
         Assert.Contains("Strings.Get(page.NavTitleKey)", code);

@@ -442,10 +442,34 @@ public partial class MainWindow : Window
             StartupTimingsStore.Add(runs, _startupClock.Snapshot());
             StartupTimingsStore.Save(AppPaths.StartupTimingsPath, runs);
             _log.Info($"Startup timings: {_startupClock.Snapshot().Describe()}");
+            RecordLaunchMeasurement(_startupClock.Snapshot().FirstNavigationMs ?? 0);
         }
         catch (Exception ex)
         {
             _log.Warn($"Saving startup timings failed: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Take this launch's one performance measurement. Read the
+    /// process memory once. Count the open tabs once. Write one line
+    /// to run.log. Keep the record for the Diagnostics report.
+    /// No timer. No polling. The cost is one read at launch.
+    /// </summary>
+    private void RecordLaunchMeasurement(long startupMs)
+    {
+        try
+        {
+            using var process = Process.GetCurrentProcess();
+            var measurement = LaunchMeasurement.FromBytes(
+                startupMs, process.WorkingSet64, process.PrivateMemorySize64,
+                _tabs.Count, DateTimeOffset.UtcNow);
+            _lastLaunchMeasurement = measurement;
+            _log.Info(measurement.ToLogLine());
+        }
+        catch (Exception ex)
+        {
+            _log.Warn($"Launch measurement failed: {ex.Message}");
         }
     }
 

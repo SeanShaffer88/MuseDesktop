@@ -2,6 +2,10 @@
 
 This is a repeatable baseline protocol, not a claim that measurements have been collected. Record results from a real Windows machine; do not compare measurements from different machines as if they were equivalent.
 
+## Launch measurements from the app
+
+The app now records one launch measurement at each launch. The record holds startup time, working set, private memory, and open tab count. The app writes the record to run.log as one line. The Diagnostics report shows the same line next to the log path. Read the values from run.log after a real Windows run. Copy real values into the table below. A cell stays "Not measured" until a real run gives a value.
+
 ## Test setup
 
 Record the MuseDesktop version/commit, Windows version, CPU, RAM, architecture, WebView2 Runtime version, display scale, and whether the run is cold (first launch after reboot) or warm. Use the same profile and network conditions for comparisons. Keep the app idle for two minutes before measuring steady-state memory.

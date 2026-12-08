@@ -340,6 +340,19 @@ public class ApprovalBeepWiringTests
         return ShellFile("MainWindow.xaml.cs") + string.Concat(parts.Select(File.ReadAllText));
     }
 
+    // SettingsWindow is one partial class split across
+    // SettingsWindow.xaml.cs and the SettingsWindow.*.cs files; its
+    // source is all of them together (SettingsWindow.xaml.cs first,
+    // the rest in name order).
+    private static string ShellSettingsWindow()
+    {
+        var shell = Path.Combine(RepoRoot(), "src", "MuseDesktop");
+        var parts = Directory.GetFiles(shell, "SettingsWindow.*.cs")
+            .Where(f => !f.EndsWith("SettingsWindow.xaml.cs", StringComparison.Ordinal))
+            .OrderBy(f => Path.GetFileName(f), StringComparer.Ordinal);
+        return ShellFile("SettingsWindow.xaml.cs") + string.Concat(parts.Select(File.ReadAllText));
+    }
+
     [Fact]
     public void Watcher_ReportsBothTransitions_AndNeverClicks()
     {
@@ -428,7 +441,7 @@ public class ApprovalBeepWiringTests
         var xaml = ShellFile("SettingsWindow.xaml");
         Assert.Contains("ApprovalBeepCheck", xaml);
         Assert.Contains("approval.beep_label", xaml);
-        var code = ShellFile("SettingsWindow.xaml.cs");
+        var code = ShellSettingsWindow();
         Assert.Contains("ApprovalBeepCheck.IsChecked = _working.ApprovalBeepEnabled", code);
         Assert.Contains("_working.ApprovalBeepEnabled = ApprovalBeepCheck.IsChecked == true", code);
         Assert.Contains("target.ApprovalBeepEnabled = source.ApprovalBeepEnabled", code);

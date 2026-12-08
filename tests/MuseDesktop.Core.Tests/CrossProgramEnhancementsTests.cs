@@ -23,6 +23,20 @@ public class CrossProgramEnhancementsTests
             + string.Concat(parts.Select(File.ReadAllText));
     }
 
+    // SettingsWindow is one partial class split across
+    // SettingsWindow.xaml.cs and the SettingsWindow.*.cs files; its
+    // source is all of them together (SettingsWindow.xaml.cs first,
+    // the rest in name order).
+    private static string SettingsWindowSource()
+    {
+        var shell = Path.Combine(RepoPaths.Root, "src", "MuseDesktop");
+        var parts = Directory.GetFiles(shell, "SettingsWindow.*.cs")
+            .Where(f => !f.EndsWith("SettingsWindow.xaml.cs", StringComparison.Ordinal))
+            .OrderBy(f => Path.GetFileName(f), StringComparer.Ordinal);
+        return File.ReadAllText(Path.Combine(shell, "SettingsWindow.xaml.cs"))
+            + string.Concat(parts.Select(File.ReadAllText));
+    }
+
     [Theory]
     [InlineData("https://person:secret@muse.ai/")]
     [InlineData("blob:null/private")]
@@ -266,7 +280,7 @@ public class CrossProgramEnhancementsTests
         settings.QuickAttachMaxFiles = int.MaxValue;
         Assert.Equal(12, settings.Sanitized().QuickAttachMaxFiles);
         Assert.Single(RecentFiles.DefaultSourceFolders(includeScreenshots: false));
-        Assert.Contains("QuickAttachOptionsHost", Source("src/MuseDesktop/SettingsWindow.xaml.cs"));
+        Assert.Contains("QuickAttachOptionsHost", SettingsWindowSource());
     }
 
     [Theory]

@@ -255,6 +255,19 @@ public class PasswordHardeningWiringTests
         return ShellFile("MainWindow.xaml.cs") + string.Concat(parts.Select(File.ReadAllText));
     }
 
+    // SettingsWindow is one partial class split across
+    // SettingsWindow.xaml.cs and the SettingsWindow.*.cs files; its
+    // source is all of them together (SettingsWindow.xaml.cs first,
+    // the rest in name order).
+    private static string ShellSettingsWindow()
+    {
+        var shell = Path.Combine(RepoRoot(), "src", "MuseDesktop");
+        var parts = Directory.GetFiles(shell, "SettingsWindow.*.cs")
+            .Where(f => !f.EndsWith("SettingsWindow.xaml.cs", StringComparison.Ordinal))
+            .OrderBy(f => Path.GetFileName(f), StringComparer.Ordinal);
+        return ShellFile("SettingsWindow.xaml.cs") + string.Concat(parts.Select(File.ReadAllText));
+    }
+
     [Fact]
     public void MainWindow_AppliesPasswordAutosaveOff_Unconditionally()
     {
@@ -279,7 +292,7 @@ public class PasswordHardeningWiringTests
         var xaml = ShellFile("SettingsWindow.xaml");
         Assert.DoesNotContain("PasswordAutosaveCheck", xaml);
         Assert.Contains("musedesktop_never_saves_passwords_the_web_view", xaml);
-        var code = ShellFile("SettingsWindow.xaml.cs");
+        var code = ShellSettingsWindow();
         Assert.DoesNotContain("PasswordAutosaveCheck", code);
     }
 }
