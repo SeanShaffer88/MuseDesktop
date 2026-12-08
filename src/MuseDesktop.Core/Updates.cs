@@ -236,22 +236,55 @@ public static class UpdateSchedule
 }
 
 /// <summary>
-/// Portable copies never update themselves (v2.6.0): the in-app updater
-/// downloads and runs the Setup installer, which would install over —
-/// and scatter files outside — a portable folder that the
-/// PortableApps.com Launcher manages. A portable copy is updated the
-/// portable way instead: a newer MuseDesktopPortable .paf.exe, or the
-/// PortableApps Platform's own updater. The gate lives here so both
-/// the automatic check and the manual check obey it, and the tests can
-/// pin it without the shell.
+/// Portable copies check for updates but never install them (v2.6.0):
+/// the in-app updater downloads and runs the Setup installer, which
+/// would install over — and scatter files outside — a portable
+/// folder. So a portable copy's check is notify-only: the normal
+/// release machinery finds the newer release (same schedule, snooze,
+/// and channel rules as installed copies), and the user is prompted
+/// to open the release's portable package download in the browser.
+/// Running that .paf.exe over the existing portable folder is the
+/// update — the PortableApps.com Installer keeps the Data folder, so
+/// settings and sign-ins survive it. The rules live here so the tests
+/// can pin them without the shell.
 /// </summary>
 public static class PortableUpdatePolicy
 {
-    /// <summary>True when the in-app updater may run at all: only for installed copies.</summary>
-    public static bool InAppUpdatesAllowed(bool isPortable) => !isPortable;
+    /// <summary>
+    /// True when this copy may download and run the Setup installer:
+    /// installed copies only. This is the one hard line of portable
+    /// updates — checks and prompts are fine, the installer is not.
+    /// </summary>
+    public static bool SetupInstallerAllowed(bool isPortable) => !isPortable;
 
-    /// <summary>The string-catalog key for the status line a manual check shows in a portable copy.</summary>
-    public const string ManualCheckStatusKey = "status.portable_copy_does_not_update_itself";
+    /// <summary>The string-catalog key for the portable update prompt's title.</summary>
+    public const string PromptTitleKey = "msg.portable_update_available";
+
+    /// <summary>The string-catalog key for the portable update prompt's body ({0} = the new version).</summary>
+    public const string PromptBodyKey = "msg.portable_update_available_body";
+}
+
+/// <summary>
+/// What a portable copy offers when a newer release exists (v2.6.0):
+/// the release's portable package asset when it carries one (a direct
+/// download), or the release page when it doesn't (releases from
+/// before the portable package existed) — the prompt is honest either
+/// way, and the version offered is the release's own.
+/// </summary>
+public sealed record PortableUpdateOffer(string Version, string DownloadUrl, bool IsPackageDownload)
+{
+    /// <summary>Build the offer for a selected release, or null when its tag carries no version.</summary>
+    public static PortableUpdateOffer? Create(GitHubRelease release)
+    {
+        var tagVersion = UpdateInfo.ParseTag(release.Tag);
+        if (tagVersion is null)
+            return null;
+        var version = tagVersion.ToString(3);
+        var asset = UpdateAssets.PickPortableInstaller(release);
+        return asset is not null
+            ? new PortableUpdateOffer(version, asset.DownloadUrl, IsPackageDownload: true)
+            : new PortableUpdateOffer(version, release.PageUrl, IsPackageDownload: false);
+    }
 }
 
 // ──────────────────────── SHA256SUMS verification (S9 #81) ────────────────────────
@@ -342,6 +375,22 @@ public static class UpdateAssets
         if (tagVersion is null)
             return null;
         return release.FindAsset(InstallerAssetName(tagVersion.ToString(3), archToken));
+    }
+
+    /// <summary>The portable package asset name for a version ("2.6.0" or "v2.6.0"): <c>MuseDesktopPortable_&lt;version&gt;.paf.exe</c>.</summary>
+    public static string PortableInstallerAssetName(string version)
+    {
+        var v = version.Trim().TrimStart('v', 'V');
+        return $"MuseDesktopPortable_{v}.paf.exe";
+    }
+
+    /// <summary>The portable package asset in a release, or null when the release doesn't carry one (releases before v2.6.0 shipped a zip instead).</summary>
+    public static ReleaseAsset? PickPortableInstaller(GitHubRelease release)
+    {
+        var tagVersion = UpdateInfo.ParseTag(release.Tag);
+        if (tagVersion is null)
+            return null;
+        return release.FindAsset(PortableInstallerAssetName(tagVersion.ToString(3)));
     }
 
     /// <summary>True when a file name is an installer asset for the given architecture token (the rollback offer checks this — a kept installer from another architecture must never be offered).</summary>

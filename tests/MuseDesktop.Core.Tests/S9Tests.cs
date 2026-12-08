@@ -123,24 +123,85 @@ public class S9Tests
         Assert.Equal("v0.14.0", picked?.Tag);
     }
 
-    // ─────────────────── portable update gate (v2.6.0) ───────────────────
+    // ─────────────────── portable updates (v2.6.0) ───────────────────
+    // Notify-only: a portable copy checks and prompts, but the Setup
+    // installer is never selected, downloaded, or run for it; the
+    // offer is the release's portable package.
+
+    private static GitHubRelease ReleaseWith(params ReleaseAsset[] assets) =>
+        new("v2.6.0", false, "https://github.com/SeanShaffer88/MuseDesktop/releases/tag/v2.6.0", assets);
 
     [Fact]
-    public void PortablePolicy_InstalledCopiesMayUpdateInApp() =>
-        Assert.True(PortableUpdatePolicy.InAppUpdatesAllowed(isPortable: false));
+    public void PortablePolicy_InstalledCopiesMayRunTheSetupInstaller() =>
+        Assert.True(PortableUpdatePolicy.SetupInstallerAllowed(isPortable: false));
 
     [Fact]
-    public void PortablePolicy_PortableCopiesNeverUpdateInApp() =>
-        Assert.False(PortableUpdatePolicy.InAppUpdatesAllowed(isPortable: true));
+    public void PortablePolicy_PortableCopiesNeverRunTheSetupInstaller() =>
+        Assert.False(PortableUpdatePolicy.SetupInstallerAllowed(isPortable: true));
 
     [Fact]
-    public void PortablePolicy_ManualCheckStatusKeyIsInTheCatalog()
+    public void PortablePick_NeverSelectsTheSetupInstaller()
     {
-        // The shell shows this key's text for a manual check in a
-        // portable copy; the key must exist in the English source.
-        Assert.True(StringCatalog.Source.TryGetValue(
-            PortableUpdatePolicy.ManualCheckStatusKey, out var text));
-        Assert.False(string.IsNullOrWhiteSpace(text));
+        var release = ReleaseWith(
+            new ReleaseAsset("MuseDesktop-Setup-v2.6.0-x64.exe", "https://example.invalid/setup.exe", 10),
+            new ReleaseAsset("MuseDesktopPortable_2.6.0.paf.exe", "https://example.invalid/portable.paf.exe", 10),
+            new ReleaseAsset("SHA256SUMS.txt", "https://example.invalid/sums", 10));
+        var picked = UpdateAssets.PickPortableInstaller(release);
+        Assert.NotNull(picked);
+        Assert.Equal("MuseDesktopPortable_2.6.0.paf.exe", picked.Name);
+        // The installed-mode picker still finds the Setup installer in
+        // the same release — installed behavior is unchanged.
+        Assert.Equal("MuseDesktop-Setup-v2.6.0-x64.exe",
+            UpdateAssets.PickInstaller(release, "x64")?.Name);
+    }
+
+    [Fact]
+    public void PortablePick_NoPackageAssetMeansNoPick()
+    {
+        var release = ReleaseWith(
+            new ReleaseAsset("MuseDesktop-Setup-v2.6.0-x64.exe", "https://example.invalid/setup.exe", 10));
+        Assert.Null(UpdateAssets.PickPortableInstaller(release));
+        Assert.Equal("MuseDesktopPortable_2.6.0.paf.exe",
+            UpdateAssets.PortableInstallerAssetName("v2.6.0"));
+    }
+
+    [Fact]
+    public void PortableOffer_PackageDownloadWhenTheReleaseCarriesOne()
+    {
+        var release = ReleaseWith(
+            new ReleaseAsset("MuseDesktopPortable_2.6.0.paf.exe", "https://example.invalid/portable.paf.exe", 10));
+        var offer = PortableUpdateOffer.Create(release);
+        Assert.NotNull(offer);
+        Assert.Equal("2.6.0", offer.Version);
+        Assert.Equal("https://example.invalid/portable.paf.exe", offer.DownloadUrl);
+        Assert.True(offer.IsPackageDownload);
+    }
+
+    [Fact]
+    public void PortableOffer_ReleasePageWhenTheReleasePredatesThePackage()
+    {
+        var release = ReleaseWith(
+            new ReleaseAsset("MuseDesktop-Setup-v2.6.0-x64.exe", "https://example.invalid/setup.exe", 10));
+        var offer = PortableUpdateOffer.Create(release);
+        Assert.NotNull(offer);
+        Assert.Equal(release.PageUrl, offer.DownloadUrl);
+        Assert.False(offer.IsPackageDownload);
+    }
+
+    [Fact]
+    public void PortableOffer_UnparseableTagMeansNoOffer() =>
+        Assert.Null(PortableUpdateOffer.Create(
+            new GitHubRelease("not-a-version", false, "https://example.invalid", Array.Empty<ReleaseAsset>())));
+
+    [Fact]
+    public void PortablePolicy_PromptKeysAreInTheCatalog()
+    {
+        // The shell shows these keys' text in the portable prompt;
+        // both must exist in the English source.
+        Assert.False(string.IsNullOrWhiteSpace(
+            StringCatalog.Source.GetValueOrDefault(PortableUpdatePolicy.PromptTitleKey)));
+        Assert.False(string.IsNullOrWhiteSpace(
+            StringCatalog.Source.GetValueOrDefault(PortableUpdatePolicy.PromptBodyKey)));
     }
 
     // ──────────────────────── schedule + snooze (#83) ────────────────────────
