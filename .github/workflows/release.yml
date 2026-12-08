@@ -86,7 +86,7 @@ jobs:
             runtimeIdentifier = "win-${{ matrix.arch }}"
             configuration = "Release"
           } | ConvertTo-Json | Set-Content stage/build-info.json -Encoding utf8
-      - name: Build installer and portable zip
+      - name: Build installer and portable package
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force release-assets | Out-Null
@@ -100,7 +100,14 @@ jobs:
           Invoke-WebRequest "https://github.com/SeanShaffer88/CrimsonInstall/releases/download/v0.7.1/CrimsonInstall-v0.7.1-x64-Setup.exe" -OutFile $stub
           & packaging/build-setup.ps1 -PayloadDir stage -Version $env:VERSION -StubPath $stub -OutputDir release-assets -OutputName "MuseDesktop-Setup-v$env:VERSION-${{ matrix.arch }}.exe"
           if (-not $?) { throw "Installer build failed." }
-          Compress-Archive -Path stage/* -DestinationPath "release-assets/MuseDesktop-v$env:VERSION-windows-${{ matrix.arch }}.zip"
+          # The portable package (v2.6.0, replacing the portable zip):
+          # build-paf.ps1 makes the PortableApps.com Format tree with
+          # the same stub (paf-tree) and builds it into
+          # MuseDesktopPortable-<Version>.paf.exe with the official
+          # PortableApps.com Installer, pinned in
+          # packaging/crimsoninstall.json.
+          & packaging/build-paf.ps1 -PayloadDir stage -Version $env:VERSION -StubPath $stub -OutputDir release-assets
+          if (-not $?) { throw "Portable package build failed." }
       - uses: actions/upload-artifact@v6
         with:
           name: release-${{ matrix.arch }}
@@ -134,7 +141,7 @@ jobs:
           expected = {
               f"MuseDesktop-Setup-{tag}-x64.exe"
           } | {
-              f"MuseDesktop-{tag}-windows-x64.zip"
+              f"MuseDesktopPortable_{version}.paf.exe"
           }
           actual = {p.name for p in assets.iterdir() if p.is_file()}
           if actual != expected:
@@ -181,7 +188,7 @@ jobs:
           import json, os, pathlib
           tag = os.environ["TAG"]
           assets = json.loads(pathlib.Path("uploaded-assets.json").read_text())["assets"]
-          expected = {f"MuseDesktop-Setup-{tag}-x64.exe", f"MuseDesktop-{tag}-windows-x64.zip", "SHA256SUMS.txt"}
+          expected = {f"MuseDesktop-Setup-{tag}-x64.exe", f"MuseDesktopPortable_{tag[1:]}.paf.exe", "SHA256SUMS.txt"}
           if {a["name"] for a in assets} != expected or any(a["size"] <= 0 for a in assets):
               raise SystemExit("Uploaded asset set does not match the verified Windows x64 package.")
           PY

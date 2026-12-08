@@ -10,7 +10,9 @@ namespace MuseDesktop.Core;
 /// Portable mode (v0.9.0, S5 #49): a <c>portable.txt</c> marker beside
 /// the exe moves the settings root (settings, download history, logs)
 /// to a <c>data</c> folder beside the exe — see
-/// <see cref="SettingsLocation"/>. The WebView2 profile does NOT move.
+/// <see cref="SettingsLocation"/>. Since v2.6.0 the WebView2 profiles
+/// move too (under that same data folder), so a portable copy carries
+/// its sign-in and leaves nothing in %LOCALAPPDATA%.
 /// Tests can redirect the root via the MUSEDESKTOP_HOME environment
 /// variable, which outranks the portable marker (it is a test hook).
 /// </summary>
@@ -33,9 +35,16 @@ public static class AppPaths
         var installedRoot = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "MuseDesktop");
-        return SettingsLocation.Resolve(
-            exeDir, installedRoot,
-            File.Exists(Path.Combine(exeDir, SettingsLocation.MarkerFileName)));
+        var markerExists = File.Exists(Path.Combine(exeDir, SettingsLocation.MarkerFileName));
+        // PortableApps.com layout (v2.6.0): the package ships the marker
+        // beside the payload exe, and its Data folder — the one the
+        // PA.c Installer preserves across upgrades — is the data root,
+        // not a folder under App (which upgrades replace).
+        if (markerExists
+            && SettingsLocation.PortableAppsDataDir(exeDir) is { } pafDataDir
+            && Directory.Exists(pafDataDir))
+            return SettingsLocation.Portable(pafDataDir);
+        return SettingsLocation.Resolve(exeDir, installedRoot, markerExists);
     }
 
     public static string RootDir => Location.RootDir;
@@ -123,15 +132,19 @@ public static class AppPaths
     public static string LogPath => Path.Combine(LogDir, "musedesktop.log");
 
     /// <summary>
-    /// The per-user data root holding every profile's WebView2 folder:
-    /// %LOCALAPPDATA%\MuseDesktop, with one subfolder per profile
-    /// (WebView2, WebView2-&lt;id&gt;, … — see Profiles.FolderName).
-    /// The installer's saved-password wipe and the startup sweep
-    /// (R7F) both enumerate THIS folder's profile subfolders.
+    /// The data root holding every profile's WebView2 folder, with one
+    /// subfolder per profile (WebView2, WebView2-&lt;id&gt;, … — see
+    /// Profiles.FolderName). Installed mode: %LOCALAPPDATA%\MuseDesktop.
+    /// Portable mode: the <c>profiles</c> folder under the portable data
+    /// root (see <see cref="SettingsLocation.ProfilesRoot"/>), so the
+    /// sign-in travels with the portable copy. The installer's
+    /// saved-password wipe and the startup sweep (R7F) both enumerate
+    /// THIS folder's profile subfolders, so they follow the mode
+    /// automatically.
     /// </summary>
-    public static string ProfilesDataRoot => Path.Combine(
+    public static string ProfilesDataRoot => Location.ProfilesRoot(Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "MuseDesktop");
+        "MuseDesktop"));
 
     /// <summary>WebView2 profile (cookies / local storage — what keeps you signed in) for the default profile; additional profiles get sibling folders (see Profiles.FolderName).</summary>
     public static string WebViewDataDir => Path.Combine(ProfilesDataRoot, "WebView2");

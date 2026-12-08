@@ -87,7 +87,7 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: |
           $names = @(
-            "MuseDesktop-v$($env:TAG.TrimStart('v'))-windows-x64.zip",
+            "MuseDesktopPortable_$($env:TAG.TrimStart('v')).paf.exe",
             "MuseDesktop-Setup-$env:TAG-x64.exe"
           )
           $lines = foreach ($name in $names) {

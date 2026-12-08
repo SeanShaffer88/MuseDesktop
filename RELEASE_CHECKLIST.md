@@ -459,7 +459,7 @@ These items cover recent safety improvements that supplement the feature-slice c
 
 ## Release-process steps added by Slice 9 (every release from v1.0.0 on)
 
-- [ ] **Release asset shape is x64-only** (SEAN, 2026-10-27): exactly 3 assets — `MuseDesktop-Setup-v<V>-x64.exe`, `MuseDesktop-v<V>-windows-x64.zip`, and `SHA256SUMS.txt` with the 2 x64 lines. No ARM64, no x86, no MSI.
+- [ ] **Release asset shape is x64-only** (SEAN, 2026-10-27; portable form changed 2026-12-07): exactly 3 assets — `MuseDesktop-Setup-v<V>-x64.exe`, `MuseDesktopPortable_<V>.paf.exe`, and `SHA256SUMS.txt` with the 2 x64 lines. No ARM64, no x86, no MSI.
 - [ ] **SHA256SUMS.txt is mandatory** (S9 #81): the release MUST attach `SHA256SUMS.txt` covering the two x64 binaries, generated from the final staged assets — the in-app updater refuses any release without it. (Existing rule, now load-bearing.)
 - [ ] **What's New** (S9 #82): after finalizing the CHANGELOG section for the release, regenerate `WhatsNew.md` from it (the section under `## [x.y.z]` copied verbatim under the file's header — the Core test `WhatsNew_ShippedFileMatchesChangelogForTheCsprojVersion` fails the suite if the two disagree) and confirm the file is in the publish output beside the exe.
 - [ ] **Help + licenses ship** (S10 #91/#94): confirm `Help.md`, `LICENSE`, and `THIRD-PARTY-NOTICES.txt` are in the publish output beside the exe (the Help window reads Help.md; About's licenses view reads the other two — a missing file degrades visibly, but the release shouldn't ship the degradation).

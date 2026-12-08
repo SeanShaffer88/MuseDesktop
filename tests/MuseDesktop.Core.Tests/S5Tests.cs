@@ -421,6 +421,64 @@ public class S5Tests
         Assert.Equal("portable.txt", SettingsLocation.MarkerFileName);
     }
 
+    // ── v2.6.0: the WebView2 sign-in profiles follow the location ──
+
+    [Fact]
+    public void ProfilesRoot_PortableLivesUnderTheDataFolder()
+    {
+        var exeDir = Path.Combine("Apps", "MuseDesktop");
+        var installedProfiles = Path.Combine("Users", "x", "AppData", "Local", "MuseDesktop");
+        var loc = SettingsLocation.Resolve(exeDir, Path.Combine("Users", "x", "AppData", "Roaming", "MuseDesktop"), markerExists: true);
+        // Under the portable data root — never the installed %LOCALAPPDATA% root.
+        Assert.Equal(Path.Combine(exeDir, "data", "profiles"), loc.ProfilesRoot(installedProfiles));
+    }
+
+    [Fact]
+    public void ProfilesRoot_InstalledKeepsTheLocalAppDataRoot()
+    {
+        var installedProfiles = Path.Combine("Users", "x", "AppData", "Local", "MuseDesktop");
+        var loc = SettingsLocation.Resolve(Path.Combine("Apps", "MuseDesktop"), Path.Combine("Users", "x", "AppData", "Roaming", "MuseDesktop"), markerExists: false);
+        Assert.Equal(installedProfiles, loc.ProfilesRoot(installedProfiles));
+        // The MUSEDESKTOP_HOME test hook resolves as installed, so it
+        // keeps the installed profiles root too (no behavior change).
+        Assert.Equal(installedProfiles, SettingsLocation.Installed("test-home").ProfilesRoot(installedProfiles));
+    }
+
+    // ── v2.6.0: the PortableApps.com package layout ──
+
+    [Fact]
+    public void PortableAppsDataDir_PackageLayoutFindsTheDataFolder()
+    {
+        var root = Path.GetPathRoot(AppContext.BaseDirectory)!;
+        var package = Path.Combine(root, "PortableApps", "MuseDesktopPortable");
+        var exeDir = Path.Combine(package, "App", "MuseDesktop");
+        Assert.Equal(Path.Combine(package, "Data"), SettingsLocation.PortableAppsDataDir(exeDir));
+    }
+
+    [Fact]
+    public void PortableAppsDataDir_OrdinaryFoldersAreNotPackages()
+    {
+        var root = Path.GetPathRoot(AppContext.BaseDirectory)!;
+        // Exe at a plain folder's root: the parent is not named "App".
+        Assert.Null(SettingsLocation.PortableAppsDataDir(Path.Combine(root, "Apps", "MuseDesktop")));
+        // The parent is "App" but there is no package folder above it.
+        Assert.Null(SettingsLocation.PortableAppsDataDir(Path.Combine(root, "App", "MuseDesktop")));
+        // A deeper path whose parent is not "App" is not a package either.
+        Assert.Null(SettingsLocation.PortableAppsDataDir(
+            Path.Combine(root, "PortableApps", "MuseDesktopPortable", "Bin", "MuseDesktop")));
+    }
+
+    [Fact]
+    public void PortableLocation_CarriesSettingsAndProfilesInTheDataFolder()
+    {
+        var dataDir = Path.Combine("PortableApps", "MuseDesktopPortable", "Data");
+        var installedProfiles = Path.Combine("Users", "x", "AppData", "Local", "MuseDesktop");
+        var loc = SettingsLocation.Portable(dataDir);
+        Assert.True(loc.IsPortable);
+        Assert.Equal(Path.Combine(dataDir, "settings.json"), loc.SettingsPath);
+        Assert.Equal(Path.Combine(dataDir, "profiles"), loc.ProfilesRoot(installedProfiles));
+    }
+
     // ── settings plumbing: every S5 field round-trips ──
 
     private static void AssertS5FieldsEqual(AppSettings expected, AppSettings actual)

@@ -4,6 +4,18 @@ All notable changes to MuseDesktop. Format follows Keep a Changelog; versions us
 
 Versions 0.6.0–0.14.0 below were internal development builds of the 100-enhancement program; they were never published as releases. Everything in them shipped together as **1.0.0** (2026-10-24).
 
+## [2.6.0] - 2026-12-07
+
+### Changed
+
+- **The portable download is now a real PortableApps.com package.** The portable file is `MuseDesktopPortable_2.6.0.paf.exe`, replacing the portable zip. Run it, pick a folder, and MuseDesktop is set up there as a portable app — it also works with the PortableApps Platform. Installing a newer package over an old one keeps your data: the program folder is replaced, the `Data` folder is kept. The package runs through a real PortableApps.com Launcher: the `musedesktop://` registration and Start-with-Windows entries the app writes while running are removed when the portable copy exits, and the installer shows a MuseDesktop banner and icon instead of the generic PortableApps ones. A portable copy no longer creates a Start Menu shortcut on the PC (its toasts use the app's own channel instead).
+- **Portable copies now carry your sign-in.** In portable mode the WebView2 sign-in profiles live in the portable data folder (the package's `Data` folder, or `data\profiles` beside the exe in a plain portable folder), next to the settings. Before this version the sign-in stayed in `%LOCALAPPDATA%` on the PC, so a portable copy did not travel signed in and left data behind. Nothing is moved automatically: a portable copy still starts fresh, and the installed data is untouched.
+- **Portable copies check for updates, but never install them.** A portable copy now checks at launch like an installed one (same schedule and snooze settings). When a newer version exists, it prompts you to open the new portable installer's download in your browser — run it over your portable copy and your data is kept. The Setup program is never downloaded or run by a portable copy, and the rollback offer in Diagnostics is not shown there. Choosing "No" on the prompt snoozes the reminder until tomorrow. Installed copies update exactly as before.
+
+### Verification
+
+- The package build runs in CI on every change and again in the release workflow. Unverified until it has run on a real Windows PC: installing the package, upgrading over an existing portable copy with its data kept, and the portable copy leaving no files or registry keys behind on the PC (see KNOWN_LIMITATIONS.md).
+
 ## [2.5.3] - 2026-12-02
 
 Installer-only release: the app is unchanged from 2.5.2. The setup is re-packed with CrimsonInstall v0.7.1, which fixes three installer bugs:

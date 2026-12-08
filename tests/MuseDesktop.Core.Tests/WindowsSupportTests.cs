@@ -43,6 +43,28 @@ public class WindowsSupportTests
     }
 
     [Fact]
+    public void ShippingPipelinesBuildThePortableAppsPackageNotTheZip()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "MuseDesktop.sln")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        var root = dir.FullName;
+        var ci = File.ReadAllText(Path.Combine(root, ".github/workflows/ci.yml"));
+        var release = File.ReadAllText(Path.Combine(root, ".github/workflows/release.yml"));
+        var sign = File.ReadAllText(Path.Combine(root, ".github/workflows/sign-release.yml"));
+        // v2.6.0: the portable asset is the PortableApps.com package,
+        // built by packaging/build-paf.ps1 in both pipelines; the
+        // portable zip is gone from every pipeline that names assets.
+        Assert.Contains("packaging/build-paf.ps1", ci);
+        Assert.Contains("packaging/build-paf.ps1", release);
+        Assert.Contains("MuseDesktopPortable_", release);
+        Assert.DoesNotContain("windows-x64.zip", release);
+        Assert.DoesNotContain("windows-x64.zip", sign);
+        Assert.Contains("[paf]", File.ReadAllText(Path.Combine(root, "packaging/installer.toml")));
+    }
+
+    [Fact]
     public void ReleaseOutputIsIsolatedAndRecoveryDoesNotRequireMovingTags()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

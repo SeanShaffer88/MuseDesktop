@@ -451,6 +451,8 @@
   "msg.language_pack": "Language pack",
   "msg.nickname_required": "Nickname required",
   "msg.nickname_required_body": "A bookmark needs a nickname — type a name, or Cancel to skip saving.",
+  "msg.portable_update_available": "Update available",
+  "msg.portable_update_available_body": "MuseDesktop {0} is available. This portable copy can't install updates itself — download the new portable installer and run it over this copy instead. Your settings and sign-in are kept.\n\nOpen the download in your browser now? Choosing No snoozes the reminder until tomorrow.",
   "msg.reinstall_body": "Reinstall MuseDesktop {0}?\n\nThe installer for the previous version will run and replace this version in place. Your sign-in, profiles, and settings are kept (the same as any in-place install). MuseDesktop will close while it installs.",
   "msg.reinstall_failed_body": "The previous version's installer couldn't be started. It is kept in the updates folder:\n{0}",
   "msg.reinstall_previous_version": "Reinstall previous version",

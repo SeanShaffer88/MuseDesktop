@@ -451,6 +451,8 @@
   "msg.language_pack": "Paquete de idioma",
   "msg.nickname_required": "Apodo necesario",
   "msg.nickname_required_body": "Un marcador necesita un apodo — escribe un nombre, o Cancelar para no guardarlo.",
+  "msg.portable_update_available": "Actualización disponible",
+  "msg.portable_update_available_body": "MuseDesktop {0} está disponible. Esta copia portable no puede instalar actualizaciones por sí misma: descarga el nuevo instalador portable y ejecútalo sobre esta copia. Tu configuración y tu inicio de sesión se conservan.\n\n¿Abrir la descarga en tu navegador ahora? Si eliges No, el aviso se pospone hasta mañana.",
   "msg.reinstall_body": "¿Reinstalar MuseDesktop {0}?\n\nEl instalador de la versión anterior se ejecutará y reemplazará esta versión en el sitio. Tu inicio de sesión, tus perfiles y tu configuración se conservan (igual que en cualquier instalación en el sitio). MuseDesktop se cerrará mientras se instala.",
   "msg.reinstall_failed_body": "El instalador de la versión anterior no se pudo iniciar. Se guarda en la carpeta de actualizaciones:\n{0}",
   "msg.reinstall_previous_version": "Reinstalar versión anterior",

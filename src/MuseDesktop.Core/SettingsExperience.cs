@@ -365,20 +365,39 @@ public static class StartPagePolicy
 /// mode is opt-in by marker file: when <c>portable.txt</c> sits beside
 /// the exe, settings and download history (and the log, which already
 /// lives under the same root) go to a <c>data</c> folder beside the exe
-/// instead — the zip build becomes carry-on-a-USB-stick software.
+/// instead — the portable build becomes carry-on-a-USB-stick software.
 /// Nothing is migrated automatically: a portable launch starts fresh
 /// in its data folder, and removing the marker returns to the installed
-/// data untouched. The WebView2 sign-in profiles deliberately stay in
-/// %LOCALAPPDATA% in this version — see DECISIONS.md.
+/// data untouched. Since v2.6.0 the WebView2 sign-in profiles follow
+/// the same rule (see <see cref="ProfilesRoot"/> and DECISIONS.md):
+/// in portable mode they live under the data folder, so the sign-in
+/// travels with the copy and nothing is left in %LOCALAPPDATA%.
 /// </summary>
 public sealed record SettingsLocation(bool IsPortable, string RootDir)
 {
     public const string MarkerFileName = "portable.txt";
     public const string DataFolderName = "data";
 
+    /// <summary>The folder under a portable data root that holds every profile's WebView2 folder.</summary>
+    public const string ProfilesFolderName = "profiles";
+
     public string SettingsPath => Path.Combine(RootDir, "settings.json");
     public string DownloadsHistoryPath => Path.Combine(RootDir, "downloads.json");
     public string LogDir => Path.Combine(RootDir, "logs");
+
+    /// <summary>
+    /// The root holding every profile's WebView2 folder (the sign-in)
+    /// for this location: portable mode puts it under the portable data
+    /// root, so the sign-in travels with the copy; installed mode keeps
+    /// the long-standing per-user root the caller passes in
+    /// (%LOCALAPPDATA%\MuseDesktop). The MUSEDESKTOP_HOME test hook
+    /// resolves as installed, so it keeps the installed root too —
+    /// exactly as before this resolution existed.
+    /// </summary>
+    public string ProfilesRoot(string installedProfilesRoot) =>
+        IsPortable
+            ? Path.Combine(RootDir, ProfilesFolderName)
+            : installedProfilesRoot;
 
     /// <summary>Pure resolution: portable iff the marker is present beside the exe.</summary>
     public static SettingsLocation Resolve(string exeDirectory, string installedRoot, bool markerExists) =>
@@ -387,4 +406,33 @@ public sealed record SettingsLocation(bool IsPortable, string RootDir)
             : new SettingsLocation(false, installedRoot);
 
     public static SettingsLocation Installed(string root) => new(false, root);
+
+    /// <summary>A portable location with an explicit data root (the PortableApps.com layout below).</summary>
+    public static SettingsLocation Portable(string root) => new(true, root);
+
+    /// <summary>
+    /// The <c>Data</c> folder of the PortableApps.com package containing
+    /// <paramref name="exeDirectory"/>, or null when the exe is not in
+    /// the package layout. The layout is strict: the exe sits in
+    /// <c>&lt;package&gt;\App\&lt;app folder&gt;</c> and the package's
+    /// data folder is <c>&lt;package&gt;\Data</c> — the folder the
+    /// PortableApps.com Installer preserves across upgrades while it
+    /// replaces <c>App</c>. Pure path math; the caller checks that the
+    /// folder exists and that the portable marker is present, so an
+    /// ordinary install that merely resembles the layout is never
+    /// mistaken for a portable package.
+    /// </summary>
+    public static string? PortableAppsDataDir(string exeDirectory)
+    {
+        var appDir = Directory.GetParent(exeDirectory);
+        if (appDir is null
+            || !string.Equals(appDir.Name, "App", StringComparison.OrdinalIgnoreCase))
+            return null;
+        var packageRoot = appDir.Parent;
+        // A package folder is a real folder, never a filesystem root:
+        // an exe in <root>\App\<name> has no package above it.
+        if (packageRoot?.Parent is null)
+            return null;
+        return Path.Combine(packageRoot.FullName, "Data");
+    }
 }

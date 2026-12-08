@@ -555,7 +555,12 @@ public partial class MainWindow : Window
         // stamped with the app's AppUserModelID, ensured off the UI
         // thread. Toasts are its only reason to exist, so it runs
         // only when the toast channel is on.
-        if (_settings.ApprovalToastEnabled)
+        // A portable copy skips it: the shortcut is a host file the
+        // PortableApps.com Launcher cannot clean up (PAL owns
+        // registry keys, not files the app creates on the host), and
+        // it would point at a path that moves with the stick.
+        // Portable toasts fall back to NotifyKit's own channel.
+        if (_settings.ApprovalToastEnabled && !AppPaths.IsPortable)
             _ = Task.Run(() => AppUserModelId.Ensure(_log));
         PreviewKeyDown += OnPreviewKeyDown;
         // R1 #103: the main window is the MRU list's permanent first
@@ -4284,6 +4289,13 @@ public partial class MainWindow : Window
             var outcome = await UpdateService.CheckAsync(version, _settings.UpdateChannel, _log);
             switch (outcome.Kind)
             {
+                case UpdateOutcomeKind.Available when AppPaths.IsPortable:
+                    // v2.6.0: a portable copy is notify-only — it never
+                    // reaches the update window (which downloads and
+                    // runs the Setup installer). The prompt offers the
+                    // release's portable package download instead.
+                    OfferPortableUpdate(outcome);
+                    break;
                 case UpdateOutcomeKind.Available:
                     _updateTag = outcome.Tag;
                     _updateUrl = outcome.Url;
@@ -4315,6 +4327,46 @@ public partial class MainWindow : Window
         finally
         {
             _checkingUpdate = false;
+        }
+    }
+
+    /// <summary>
+    /// The portable copy's update prompt (v2.6.0): a newer release
+    /// exists, and the offer is the release's portable package
+    /// download in the browser (Core's PortableUpdateOffer picks the
+    /// .paf.exe asset, or the release page for releases that predate
+    /// the package). Running that installer over this copy is the
+    /// update — the package keeps the Data folder. Nothing is ever
+    /// downloaded or run by the app itself in portable mode. Yes opens
+    /// the download; No snoozes the reminder until tomorrow through
+    /// the ordinary snooze setting, so the launch prompt never nags.
+    /// The URL is never logged (version + kind only).
+    /// </summary>
+    private void OfferPortableUpdate(UpdateOutcome outcome)
+    {
+        var offer = outcome.Release is null ? null : PortableUpdateOffer.Create(outcome.Release);
+        if (offer is null)
+        {
+            SetStatus(Strings.Get("status.couldn_t_read_the_update_information"));
+            return;
+        }
+        SetStatus(Strings.Format("announce.update.available", outcome.Tag));
+        Announcer.Kind(AnnouncementKind.Updates,
+            Strings.Format("announce.update.available", outcome.Tag ?? Strings.Get("announce.new_version")));
+        _log.Info($"Portable update offered: v{offer.Version} ({(offer.IsPackageDownload ? "package download" : "release page")})");
+        var answer = System.Windows.MessageBox.Show(this,
+            Strings.Format(PortableUpdatePolicy.PromptBodyKey, "v" + offer.Version),
+            Strings.Get(PortableUpdatePolicy.PromptTitleKey),
+            MessageBoxButton.YesNo, MessageBoxImage.Information);
+        if (answer == MessageBoxResult.Yes)
+        {
+            OpenExternal(offer.DownloadUrl);
+        }
+        else
+        {
+            _settings.UpdateSnoozedUntilUtc =
+                UpdateSchedule.SnoozeUntil(DateTimeOffset.UtcNow, UpdateSnooze.Tomorrow);
+            SaveSettings();
         }
     }
 
@@ -8660,8 +8712,12 @@ public partial class MainWindow : Window
         var invoker = FocusReturn.Capture();
         // S9 #84: the rollback offer rides along when the updater has
         // a usable previous installer (kept, on-disk, this arch).
-        var rollbackPath = RollbackOffer.UsableInstallerPath(
-            _settings.PreviousInstaller, AppPaths.UpdatesDir, UpdateService.ArchToken, File.Exists);
+        // v2.6.0: never in a portable copy — a rollback launches that
+        // same Setup installer the portable gate exists to keep out.
+        var rollbackPath = PortableUpdatePolicy.SetupInstallerAllowed(AppPaths.IsPortable)
+            ? RollbackOffer.UsableInstallerPath(
+                _settings.PreviousInstaller, AppPaths.UpdatesDir, UpdateService.ArchToken, File.Exists)
+            : null;
         var rollbackLabel = rollbackPath is not null && _settings.PreviousInstaller is not null
             ? RollbackOffer.Describe(_settings.PreviousInstaller)
             : null;
