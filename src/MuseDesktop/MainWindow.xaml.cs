@@ -555,7 +555,12 @@ public partial class MainWindow : Window
         // stamped with the app's AppUserModelID, ensured off the UI
         // thread. Toasts are its only reason to exist, so it runs
         // only when the toast channel is on.
-        if (_settings.ApprovalToastEnabled)
+        // A portable copy skips it: the shortcut is a host file the
+        // PortableApps.com Launcher cannot clean up (PAL owns
+        // registry keys, not files the app creates on the host), and
+        // it would point at a path that moves with the stick.
+        // Portable toasts fall back to NotifyKit's own channel.
+        if (_settings.ApprovalToastEnabled && !AppPaths.IsPortable)
             _ = Task.Run(() => AppUserModelId.Ensure(_log));
         PreviewKeyDown += OnPreviewKeyDown;
         // R1 #103: the main window is the MRU list's permanent first

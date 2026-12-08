@@ -28,11 +28,44 @@
 #        ([MainDirectories] RemoveAppDirectory=true,
 #        RemoveDataDirectory=false, RemoveOtherDirectory=true —
 #        the PortableApps.com defaults, stated so they are read, not
-#        assumed).
+#        assumed);
+#      - App\AppInfo\Launcher\MuseDesktopPortable.ini, the
+#        PortableApps.com Launcher configuration: the launcher
+#        (step 3b) saves and restores the two host registry keys the
+#        app writes while running, so a portable copy leaves no
+#        registry behind when it exits;
+#      - the real PortableApps.com Launcher binary (step 3b): the
+#        pinned Launcher 2.2.9 generator compiles the launcher.ini
+#        into MuseDesktopPortable.exe at the tree root, replacing
+#        paf-tree's copy of the app exe, and appinfo.ini's
+#        [Control] Start is pointed at it — the Platform launches
+#        the launcher, not the payload directly.
 #      The app itself does the rest: in the package layout it resolves
 #      its data root to the package's Data folder (Core
 #      SettingsLocation.PortableAppsDataDir), so settings and the
 #      WebView2 sign-in profiles live in Data and survive upgrades.
+#
+# Branding (the trap the 2026-12-08 PAF-ONLY rule names): the
+# PortableApps.com Installer wizard DELETES any
+# Other\Source\PortableApps.comInstaller.bmp placed in the tree
+# and copies its own default bitmap in (InstallerWizard.nsi,
+# "Remove any existing installer files"). A loose bitmap in the
+# tree is stripped, so the custom banner and the installer icon
+# are wired through the one slot the wizard actually preserves:
+# the wizard's own App\installer\ files in the extracted builder
+# package ($builderDir\App\installer\). Before the builder runs,
+# PortableApps.comInstaller.bmp there is replaced with
+# assets/paf-installer-banner.bmp (328x628, 24-bit — the exact size
+# of the default the wizard ships) and PortableApps.comInstaller.ico
+# with src/MuseDesktop/muse.ico; the wizard copies both into the
+# tree's Other\Source and compiles them into the .paf.exe
+# (MUI_WELCOMEFINISHPAGE_BITMAP + Icon in
+# PortableApps.comInstaller.nsi). The preflight below reads them
+# back out of the BUILT .paf.exe and compares hashes — checking
+# the pre-build tree alone would not catch the wizard stripping
+# them. The launcher icon needs no replacement: the generator
+# compiles App\AppInfo\appicon.ico (paf-tree's copy of muse.ico)
+# into the launcher exe (Icon in PortableApps.comLauncher.nsi).
 #   4. The builder runs on the tree under a timeout (an incomplete
 #      tree makes it wait forever on a prompt; the timeout turns that
 #      into an error). The produced file is found on disk, not taken
@@ -75,6 +108,61 @@ $ProgressPreference = 'SilentlyContinue'
 
 function Sha256([string]$path) {
     return (Get-FileHash -Algorithm SHA256 -LiteralPath $path).Hash.ToLowerInvariant()
+}
+
+# Read a BMP's size/format from its header (no decoder needed):
+# BITMAPFILEHEADER (14 bytes, "BM") + BITMAPINFOHEADER (40 bytes).
+# Returns width, height (absolute), bits-per-pixel and compression.
+function Get-BmpInfo([string]$path) {
+    $bytes = [System.IO.File]::ReadAllBytes($path)
+    if ($bytes.Length -lt 54 -or $bytes[0] -ne 0x42 -or $bytes[1] -ne 0x4D) {
+        throw "$path is not a BMP file."
+    }
+    $headerSize = [System.BitConverter]::ToInt32($bytes, 14)
+    if ($headerSize -ne 40) { throw "$path is not a 40-byte BITMAPINFOHEADER BMP." }
+    return [pscustomobject]@{
+        Width       = [System.BitConverter]::ToInt32($bytes, 18)
+        Height      = [Math]::Abs([System.BitConverter]::ToInt32($bytes, 22))
+        BitsPerPixel = [System.BitConverter]::ToInt16($bytes, 28)
+        Compression = [System.BitConverter]::ToInt32($bytes, 30)
+    }
+}
+
+# The largest PNG frame of an .ico file (the 256px frame, width byte 0),
+# returned as raw bytes — the same bytes a compiled exe carries in its
+# icon resources, so a byte search proves an exe was built from this icon.
+function Get-IcoPngFrame([string]$path) {
+    $bytes = [System.IO.File]::ReadAllBytes($path)
+    if ($bytes.Length -lt 6 -or $bytes[0] -ne 0 -or $bytes[1] -ne 0 -or $bytes[2] -ne 1 -or $bytes[3] -ne 0) {
+        throw "$path is not an .ico file."
+    }
+    $count = [System.BitConverter]::ToUInt16($bytes, 4)
+    for ($i = 0; $i -lt $count; $i++) {
+        $off = 6 + ($i * 16)
+        $width = $bytes[$off]
+        $size = [System.BitConverter]::ToInt32($bytes, $off + 8)
+        $dataOff = [System.BitConverter]::ToInt32($bytes, $off + 12)
+        if ($width -eq 0 -and $size -gt 8 -and $dataOff + $size -le $bytes.Length -and
+            $bytes[$dataOff] -eq 0x89 -and $bytes[$dataOff + 1] -eq 0x50 -and
+            $bytes[$dataOff + 2] -eq 0x4E -and $bytes[$dataOff + 3] -eq 0x47) {
+            return ,$bytes[$dataOff..($dataOff + $size - 1)]
+        }
+    }
+    throw "$path has no 256px PNG frame."
+}
+
+# True when $needle's bytes occur verbatim inside $haystack's bytes.
+function Test-BytesContain([byte[]]$haystack, [byte[]]$needle) {
+    if ($needle.Length -eq 0 -or $needle.Length -gt $haystack.Length) { return $false }
+    for ($i = 0; $i -le $haystack.Length - $needle.Length; $i++) {
+        if ($haystack[$i] -ne $needle[0]) { continue }
+        $found = $true
+        for ($j = 1; $j -lt $needle.Length; $j++) {
+            if ($haystack[$i + $j] -ne $needle[$j]) { $found = $false; break }
+        }
+        if ($found) { return $true }
+    }
+    return $false
 }
 
 # Run a program to the end with its output captured and a timeout
@@ -229,6 +317,30 @@ try {
     }
     Write-Host "  builder: $((Get-Item -LiteralPath $builder).Length) bytes"
 
+    # ---- 1b. branding into the wizard's own slot -----------------------
+    # The wizard copies $EXEDIR\App\installer\*.* into the tree's
+    # Other\Source and compiles PortableApps.comInstaller.bmp/.ico
+    # into the .paf.exe — and deletes any bitmap of that name placed
+    # in the tree first. So the custom banner and installer icon go
+    # HERE, in the extracted builder package, never in the tree.
+    $bannerSrc = Join-Path $repoRoot 'assets\paf-installer-banner.bmp'
+    $bannerInfo = Get-BmpInfo $bannerSrc
+    if ($bannerInfo.Width -ne 328 -or $bannerInfo.Height -ne 628 -or
+        $bannerInfo.BitsPerPixel -ne 24 -or $bannerInfo.Compression -ne 0) {
+        throw "assets/paf-installer-banner.bmp must be 328x628, 24-bit, uncompressed (got $($bannerInfo.Width)x$($bannerInfo.Height), $($bannerInfo.BitsPerPixel)-bit, compression $($bannerInfo.Compression))."
+    }
+    $wizardBmp = Join-Path $builderDir 'App\installer\PortableApps.comInstaller.bmp'
+    $wizardIco = Join-Path $builderDir 'App\installer\PortableApps.comInstaller.ico'
+    if (-not (Test-Path -LiteralPath $wizardBmp)) { throw "The builder package holds no App\installer\PortableApps.comInstaller.bmp — the pin moved; re-check the branding slot." }
+    if (-not (Test-Path -LiteralPath $wizardIco)) { throw "The builder package holds no App\installer\PortableApps.comInstaller.ico — the pin moved; re-check the branding slot." }
+    $bannerHash = Sha256 $bannerSrc
+    $iconHash = Sha256 (Join-Path $repoRoot 'src\MuseDesktop\muse.ico')
+    Copy-Item -LiteralPath $bannerSrc -Destination $wizardBmp -Force
+    Copy-Item -LiteralPath (Join-Path $repoRoot 'src\MuseDesktop\muse.ico') -Destination $wizardIco -Force
+    if ((Sha256 $wizardBmp) -ne $bannerHash) { throw "The custom banner did not land in the builder package." }
+    if ((Sha256 $wizardIco) -ne $iconHash) { throw "The program icon did not land in the builder package." }
+    Write-Host "  branding: custom banner + muse.ico in the builder's App\installer slot"
+
     # ---- 2. the tree ---------------------------------------------------
     # Stage the manifest with the files it names (license_file and
     # icon_file resolve relative to the manifest at tree time), exactly
@@ -272,6 +384,112 @@ try {
     [System.IO.File]::WriteAllText($installerIni,
         "[MainDirectories]`r`nRemoveAppDirectory=true`r`nRemoveDataDirectory=false`r`nRemoveOtherDirectory=true`r`n")
 
+    # The PortableApps.com Launcher configuration. The app itself
+    # keeps settings + WebView2 profiles in the package Data folder,
+    # so no file redirection is needed here — what the launcher owns
+    # is the host registry the app writes while it runs:
+    #   - HKCU\Software\Classes\musedesktop, the musedesktop://
+    #     protocol registration (the app's own key, written by the
+    #     Settings toggle; the app never touches another program's
+    #     registration there);
+    #   - HKCU\...\CurrentVersion\Run, which holds the
+    #     "Start with Windows" value while the toggle is on.
+    # [RegistryKeys] saves each key before launch and restores it on
+    # exit — a key that did not exist before is removed. The Run key
+    # is shared with every other program's startup entries, so saving
+    # the whole key is the only way the launcher can remove our one
+    # value on exit; the trade-off is that another program adding a
+    # Run entry while MuseDesktop runs would have that entry reverted
+    # on exit. [RegistryCleanupIfEmpty] then removes the protocol key
+    # itself when nothing is left in it.
+    # Deliberately NOT set: SinglePortableAppInstance — the launcher
+    # would show an "already running" error instead of handing the
+    # second launch to the running instance, which would break the
+    # app's own single-instance activation (musedesktop:// links,
+    # --profile, tray restore). The app's mutex already owns that.
+    $launcherConfigDir = Join-Path $tree 'App\AppInfo\Launcher'
+    New-Item -ItemType Directory -Force $launcherConfigDir | Out-Null
+    $launcherIni = Join-Path $launcherConfigDir 'MuseDesktopPortable.ini'
+    [System.IO.File]::WriteAllText($launcherIni,
+        "; MuseDesktop PortableApps.com Launcher configuration.`r`n" +
+        "; The app keeps its data in the package Data folder; this file`r`n" +
+        "; owns only the host registry the app writes while running.`r`n" +
+        "[Launch]`r`n" +
+        "ProgramExecutable=MuseDesktop\MuseDesktop.exe`r`n" +
+        "WaitForProgram=true`r`n" +
+        "[Activate]`r`n" +
+        "Registry=true`r`n" +
+        "[RegistryKeys]`r`n" +
+        "MuseDesktopProtocol=HKCU\Software\Classes\musedesktop`r`n" +
+        "MuseDesktopRun=HKCU\Software\Microsoft\Windows\CurrentVersion\Run`r`n" +
+        "[RegistryCleanupIfEmpty]`r`n" +
+        "1=HKCU\Software\Classes\musedesktop`r`n")
+
+    # The launcher icon is paf-tree's appicon.ico, which must be a
+    # byte copy of the program icon — the generator compiles it into
+    # the launcher exe (Icon in PortableApps.comLauncher.nsi).
+    $treeIcon = Join-Path $tree 'App\AppInfo\appicon.ico'
+    if ((Sha256 $treeIcon) -ne $iconHash) {
+        throw "App\AppInfo\appicon.ico is not muse.ico — the launcher would carry the wrong icon."
+    }
+
+    # ---- 3b. the real PortableApps.com Launcher ------------------------
+    # paf-tree fills the root launcher slot with a copy of the app
+    # exe; launcher.ini alone would do nothing. The pinned Launcher
+    # 2.2.9 generator compiles it into a real PAL launcher exe at
+    # the tree root. Its CLI is a directory argument: with one, the
+    # wizard skips its pages and compiles unattended (GeneratorWizard
+    # .onInit sets AUTOMATICCOMPILE). It deletes the root copy first
+    # and writes MuseDesktopPortable.exe.
+    $launcherPin = $pins.portableapps_launcher
+    $launcherDir = Join-Path $work 'portableapps-launcher'
+    New-Item -ItemType Directory -Force $launcherDir | Out-Null
+    $launcherPkg = Join-Path $launcherDir $launcherPin.asset
+    Write-Host "--- PortableApps.com Launcher $($launcherPin.version): $($launcherPin.asset)"
+    Get-Pinned $launcherPin.asset $launcherPin.url ([long]$launcherPin.size) $launcherPin.sha256 $launcherPkg $null
+    $launcherBuilderDir = Join-Path $launcherDir 'builder'
+    $r = Invoke-Program $sevenZip @('x', '-y', "-o$launcherBuilderDir", $launcherPkg) 120
+    if ($r.Code -ne 0) { throw "7-Zip could not open the Launcher package (exit $($r.Code)): $($r.Out) $($r.Err)" }
+    $generator = Join-Path $launcherBuilderDir 'PortableApps.comLauncherGenerator.exe'
+    if (-not (Test-Path -LiteralPath $generator)) {
+        throw "The Launcher package holds no PortableApps.comLauncherGenerator.exe at its root."
+    }
+    $payloadExe = Join-Path $payloadInTree 'MuseDesktop.exe'
+    $payloadHash = Sha256 $payloadExe
+    Write-Host '--- PortableApps.com Launcher generator'
+    $r = Invoke-Program $generator @($tree) 600
+    if ($r.Code -ne 0) { throw "The Launcher generator failed (exit $($r.Code)): $($r.Out) $($r.Err)" }
+    $rootLauncher = Join-Path $tree 'MuseDesktopPortable.exe'
+    if (-not (Test-Path -LiteralPath $rootLauncher)) {
+        throw "The generator left no MuseDesktopPortable.exe at the tree root."
+    }
+    $launcherBytes = [System.IO.File]::ReadAllBytes($rootLauncher)
+    if ($launcherBytes.Length -lt 2 -or $launcherBytes[0] -ne 0x4D -or $launcherBytes[1] -ne 0x5A) {
+        throw "MuseDesktopPortable.exe does not start with MZ: it is not a Windows program."
+    }
+    if ((Sha256 $rootLauncher) -eq $payloadHash) {
+        throw "MuseDesktopPortable.exe is still the paf-tree copy of the app exe — the generator did not replace it."
+    }
+    $iconFrame = Get-IcoPngFrame (Join-Path $repoRoot 'src\MuseDesktop\muse.ico')
+    if (-not (Test-BytesContain $launcherBytes $iconFrame)) {
+        throw "MuseDesktopPortable.exe does not carry the program icon's 256px frame — the launcher icon does not match muse.ico."
+    }
+    Write-Host "  launcher: MuseDesktopPortable.exe generated, program icon embedded"
+
+    # The Platform launches [Control] Start. paf-tree points it at
+    # the payload exe; with a real launcher it must point at the
+    # launcher instead, or PAL would never run. The installer only
+    # requires the Start target to exist in the tree, and the root
+    # launcher does.
+    $appInfo = Join-Path $tree 'App\AppInfo\appinfo.ini'
+    $appInfoText = [System.IO.File]::ReadAllText($appInfo)
+    if (-not $appInfoText.Contains("Start=App\MuseDesktop\MuseDesktop.exe")) {
+        throw "appinfo.ini does not carry the expected Start line; refusing to rewrite it blindly."
+    }
+    $appInfoText = $appInfoText.Replace("Start=App\MuseDesktop\MuseDesktop.exe", "Start=MuseDesktopPortable.exe")
+    [System.IO.File]::WriteAllText($appInfo, $appInfoText)
+    Write-Host "  appinfo: [Control] Start now points at the launcher"
+
     # ---- 4. the builder, and the read-back ------------------------------
     Write-Host '--- PortableApps.com Installer'
     $r = Invoke-Program $builder @($tree) 900
@@ -297,6 +515,53 @@ try {
     if ($bytes.Length -lt 2 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) {
         throw "$pafName does not start with MZ: it is not a Windows program."
     }
+
+    # ---- preflight: read the branding + cleanup back out of the ------
+    # BUILT .paf.exe. The wizard strips a tree-side banner, so only
+    # the artifact proves the slot survived: extract with 7-Zip and
+    # check (1) the output is a .paf.exe and no portable .zip was
+    # produced, (2) the launcher.ini PAL cleanup entries are present,
+    # (3) installer + launcher icons match muse.ico, (4) the banner
+    # image is present with the right hash. A failure here is a
+    # release blocker, not a warning.
+    $verifyDir = Join-Path $work 'verify'
+    $r = Invoke-Program $sevenZip @('x', '-y', "-o$verifyDir", $paf) 120
+    if ($r.Code -ne 0) { throw "7-Zip could not open the built $pafName (exit $($r.Code)): $($r.Out) $($r.Err)" }
+    $preflight = New-Object System.Collections.Generic.List[string]
+    $builtBmp = Join-Path $verifyDir 'Other\Source\PortableApps.comInstaller.bmp'
+    if (-not (Test-Path -LiteralPath $builtBmp)) { $preflight.Add('built .paf.exe holds no Other\Source\PortableApps.comInstaller.bmp (the wizard stripped the banner)') }
+    elseif ((Sha256 $builtBmp) -ne $bannerHash) { $preflight.Add('built .paf.exe banner is not assets/paf-installer-banner.bmp') }
+    else {
+        $builtBmpInfo = Get-BmpInfo $builtBmp
+        if ($builtBmpInfo.Width -ne 328 -or $builtBmpInfo.Height -ne 628) { $preflight.Add("built .paf.exe banner is $($builtBmpInfo.Width)x$($builtBmpInfo.Height), not 328x628") }
+    }
+    $builtIco = Join-Path $verifyDir 'Other\Source\PortableApps.comInstaller.ico'
+    if (-not (Test-Path -LiteralPath $builtIco)) { $preflight.Add('built .paf.exe holds no Other\Source\PortableApps.comInstaller.ico (the wizard stripped the installer icon)') }
+    elseif ((Sha256 $builtIco) -ne $iconHash) { $preflight.Add('built .paf.exe installer icon is not muse.ico') }
+    if (-not (Test-BytesContain $bytes $iconFrame)) { $preflight.Add('built .paf.exe does not carry the program icon frame (its file icon is not muse.ico)') }
+    $builtLauncherIni = Join-Path $verifyDir 'App\AppInfo\Launcher\MuseDesktopPortable.ini'
+    if (-not (Test-Path -LiteralPath $builtLauncherIni)) { $preflight.Add('built .paf.exe holds no App\AppInfo\Launcher\MuseDesktopPortable.ini') }
+    else {
+        $builtLauncherText = [System.IO.File]::ReadAllText($builtLauncherIni)
+        foreach ($need in @('MuseDesktopProtocol=HKCU\Software\Classes\musedesktop',
+                            'MuseDesktopRun=HKCU\Software\Microsoft\Windows\CurrentVersion\Run',
+                            '[RegistryCleanupIfEmpty]')) {
+            if (-not $builtLauncherText.Contains($need)) { $preflight.Add("launcher.ini in the built .paf.exe is missing '$need'") }
+        }
+    }
+    $builtAppInfo = Join-Path $verifyDir 'App\AppInfo\appinfo.ini'
+    if (-not (Test-Path -LiteralPath $builtAppInfo) -or
+        -not ([System.IO.File]::ReadAllText($builtAppInfo)).Contains('Start=MuseDesktopPortable.exe')) {
+        $preflight.Add('built .paf.exe appinfo.ini does not start at the launcher (Start=MuseDesktopPortable.exe)')
+    }
+    if (-not (Test-Path -LiteralPath (Join-Path $verifyDir 'MuseDesktopPortable.exe'))) {
+        $preflight.Add('built .paf.exe holds no MuseDesktopPortable.exe launcher at its root')
+    }
+    $zips = @(Get-ChildItem -LiteralPath $work -Filter '*.zip' -File -Force -Recurse -ErrorAction SilentlyContinue)
+    if ($zips.Count -gt 0) { $preflight.Add("a portable .zip was produced ($($zips[0].Name)); the portable is a .paf.exe only") }
+    if ($preflight.Count -gt 0) { throw "PAF preflight failed: $($preflight -join '; ')." }
+    Write-Host '  preflight: .paf.exe only, banner + icons match, PAL cleanup present in the built artifact'
+
     $outFile = Join-Path $OutputDir $pafName
     Copy-Item -LiteralPath $paf -Destination $outFile -Force
     Write-Host "Built $outFile"
