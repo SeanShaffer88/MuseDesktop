@@ -298,6 +298,7 @@ public partial class MainWindow : Window
             MemoryBeforeSuspend = _memBeforeSuspend,
             MemoryAfterResume = _memAfterResume,
             StartupRuns = runs,
+            LastLaunchMeasurement = _lastLaunchMeasurement,
             // S10 #89: the full-panel facts.
             Architecture = $"{System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture}",
             WindowsVersion = System.Runtime.InteropServices.RuntimeInformation.OSDescription,

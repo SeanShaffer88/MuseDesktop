@@ -1,5 +1,18 @@
 # Decisions
 
+## 2026-12-08 — The app measures its own launch; SettingsWindow.xaml.cs splits into partial-class files
+
+- **One launch measurement per launch.** A new Core record (`LaunchMeasurement`) holds startup time in ms, working set in MB, private memory in MB, open tab count, and the time of the measurement. The record is pure data. It does no I/O. It formats itself as one log line.
+- **The shell takes the measurement once.** At the first navigation of a launch, the shell reads the process memory one time and counts the open tabs one time. The shell writes the line to run.log through the normal logger. The scrubber runs on the line. The cost is one read at launch. No timer runs. No polling runs.
+- **The Diagnostics report shows the same record.** The report prints the measurement line next to the log path. The report reads the same record the logger wrote. No second copy of the values exists.
+- **The baseline gains numbers only from real runs.** `docs/PERFORMANCE_BASELINE.md` now says where the values live. Every result cell stays "Not measured" until a real Windows run gives a value. This change adds measurement only. It adds no optimization work.
+
+## 2026-12-08 — SettingsWindow.xaml.cs split into partial-class files (no behavior change)
+
+- The 3,647-line `SettingsWindow.xaml.cs` is split into 13 `SettingsWindow.*.cs` partial-class files by area (Profiles, Snippets, Workspaces, Privacy, Language, Lock, Shortcuts, Schedules, Navigation, Appearance, Toolbar, Data, Updates), next to the one file that already existed (`SettingsWindow.AutoApproval.cs`). The move is mechanical only: no member was edited, renamed, reordered within itself, or re-signed. All field declarations stayed in `SettingsWindow.xaml.cs` with the constructor, LoadControls, HarvestControls, and OnOk, so field initialization order is unchanged. The `ProfileColorBrushConverter` type stayed in the main file, whole.
+- Proof it is a pure move: the members were partitioned with the Roslyn syntax tree (202 top-level members, each moved whole, the nested `SettingsNavItem` type kept whole), and the multiset of non-blank class-body lines of the original file equals the multiset across the split files exactly — no line added, removed, or changed outside file headers/usings.
+- The source-contract tests that read `SettingsWindow.xaml.cs` now read the whole partial class (`SettingsWindow.xaml.cs` first, then the `SettingsWindow.*.cs` files in name order) through a per-file helper; every assertion is unchanged.
+
 ## 2026-12-08 — The log scrubs secrets; the PAF build logs the stock banner hash (v2.6.1)
 
 - **Every log line now passes through a secret scrubber** (`LogScrubber` in Core). `DiagnosticLog.Sanitize` runs the scrubber on each line before the line reaches run.log. The scrubber hides bearer tokens and authorization headers. It hides secret key-value pairs, cookie values, JSON web tokens, known token prefixes, and long mixed token strings. It keeps normal text readable. It keeps file paths and error messages. It keeps hex hashes and GUIDs, because the app logs SHA-256 hashes on purpose and a GUID names a session, not a secret. Before this change the logger cut URLs to host and path but had no general scrubber. Callers had to pass safe text. The scrubber closes the gap that the run.log entry below recorded. The scrubber is a pure function with one test per secret shape.

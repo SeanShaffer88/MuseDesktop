@@ -305,6 +305,7 @@ public partial class MainWindow : Window
     private readonly bool _safeMode;
     private readonly StartupClock? _startupClock;
     private bool _firstNavigationRecorded;
+    private LaunchMeasurement? _lastLaunchMeasurement;
     private MemorySnapshot? _memBeforeSuspend;
     private MemorySnapshot? _memAfterResume;
     private RuntimeHealthResult? _runtimeHealth;

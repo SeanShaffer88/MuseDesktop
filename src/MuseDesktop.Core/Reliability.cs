@@ -719,6 +719,9 @@ public sealed class DiagnosticsData
     public MemorySnapshot? MemoryAfterResume { get; init; }
     public IReadOnlyList<StartupTimings> StartupRuns { get; init; } = Array.Empty<StartupTimings>();
 
+    /// <summary>This run's launch measurement (see LaunchMeasurement). Null = not recorded yet.</summary>
+    public LaunchMeasurement? LastLaunchMeasurement { get; init; }
+
     // S10 #89: the full-panel facts. All optional so S8-era callers
     // (and tests) compose exactly what they always composed; the
     // shell fills every one of them.
@@ -857,6 +860,8 @@ public static class DiagnosticsReport
         lines.Add("Files");
         lines.Add($"  Settings: {(data.RedactLocalPaths ? "[local path omitted]" : data.SettingsPath)}");
         lines.Add($"  Log: {(data.RedactLocalPaths ? "[local path omitted]" : data.LogPath)}");
+        if (data.LastLaunchMeasurement is { } launch)
+            lines.Add($"  Last launch: {launch.ToLogLine()}");
         lines.Add($"  Active profile data: {(data.RedactLocalPaths ? "[local path omitted]" : data.ProfileDir)}");
         return string.Join(Environment.NewLine, lines);
     }
