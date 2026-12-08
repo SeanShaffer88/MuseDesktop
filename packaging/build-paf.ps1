@@ -48,24 +48,32 @@
 # Branding (the trap the 2026-12-08 PAF-ONLY rule names): the
 # PortableApps.com Installer wizard DELETES any
 # Other\Source\PortableApps.comInstaller.bmp placed in the tree
-# and copies its own default bitmap in (InstallerWizard.nsi,
-# "Remove any existing installer files"). A loose bitmap in the
-# tree is stripped, so the custom banner and the installer icon
-# are wired through the one slot the wizard actually preserves:
-# the wizard's own App\installer\ files in the extracted builder
-# package ($builderDir\App\installer\). Before the builder runs,
+# (InstallerWizard.nsi, "Remove any existing installer files").
+# A loose bitmap in the tree is stripped, so the custom banner
+# and the installer icon are wired through the one slot the
+# wizard actually preserves: the wizard's own App\installer\
+# files in the extracted builder package
+# ($builderDir\App\installer\). Before the builder runs,
 # PortableApps.comInstaller.bmp there is replaced with
 # assets/paf-installer-banner.bmp (328x628, 24-bit — the exact size
 # of the default the wizard ships) and PortableApps.comInstaller.ico
-# with src/MuseDesktop/muse.ico; the wizard copies both into the
-# tree's Other\Source and compiles them into the .paf.exe
-# (MUI_WELCOMEFINISHPAGE_BITMAP + Icon in
-# PortableApps.comInstaller.nsi). The preflight below reads them
-# back out of the BUILT .paf.exe and compares hashes — checking
-# the pre-build tree alone would not catch the wizard stripping
-# them. The launcher icon needs no replacement: the generator
-# compiles App\AppInfo\appicon.ico (paf-tree's copy of muse.ico)
-# into the launcher exe (Icon in PortableApps.comLauncher.nsi).
+# with src/MuseDesktop/muse.ico. The wizard copies both into the
+# tree's Other\Source and compiles that .nsi into the .paf.exe
+# (InstallerWizard.nsi line 1379; MUI_WELCOMEFINISHPAGE_BITMAP
+# and Icon in PortableApps.comInstaller.nsi) — compiled IN, not
+# shipped as files: the generated installer never includes
+# Other\Source in its payload, so no Other\Source\... file can
+# ever be read back out of a built .paf.exe. The banner survives
+# as an NSIS reserved file, which 7-Zip surfaces as
+# $PLUGINSDIR\modern-wizard.bmp (verified against the official
+# 3.9.26 package: that file is byte-identical to the source
+# banner), and the icon as the installer's PE file icon. The
+# preflight below checks those two places in the BUILT .paf.exe
+# and compares hashes — checking the pre-build tree alone would
+# not catch the wizard stripping them. The launcher icon needs
+# no replacement: the generator compiles
+# App\AppInfo\appicon.ico (paf-tree's copy of muse.ico) into
+# the launcher exe (Icon in PortableApps.comLauncher.nsi).
 #   4. The builder runs on the tree under a timeout (an incomplete
 #      tree makes it wait forever on a prompt; the timeout turns that
 #      into an error). The produced file is found on disk, not taken
@@ -517,27 +525,30 @@ try {
     }
 
     # ---- preflight: read the branding + cleanup back out of the ------
-    # BUILT .paf.exe. The wizard strips a tree-side banner, so only
-    # the artifact proves the slot survived: extract with 7-Zip and
-    # check (1) the output is a .paf.exe and no portable .zip was
-    # produced, (2) the launcher.ini PAL cleanup entries are present,
-    # (3) installer + launcher icons match muse.ico, (4) the banner
-    # image is present with the right hash. A failure here is a
-    # release blocker, not a warning.
+    # BUILT .paf.exe. The wizard compiles the banner and icon INTO
+    # the installer (MUI_WELCOMEFINISHPAGE_BITMAP + Icon) — it does
+    # not ship Other\Source in the payload, so no Other\Source\...
+    # file can ever be read back. The banner is read back as the
+    # NSIS reserved file 7-Zip surfaces as
+    # $PLUGINSDIR\modern-wizard.bmp (byte-identical to the source
+    # BMP in the official 3.9.26 package) and the icon as the
+    # installer's PE file icon (its 256px PNG frame). Extract with
+    # 7-Zip and check (1) the output is a .paf.exe and no portable
+    # .zip was produced, (2) the launcher.ini PAL cleanup entries
+    # are present, (3) installer + launcher icons match muse.ico,
+    # (4) the banner image is present with the right hash. A failure
+    # here is a release blocker, not a warning.
     $verifyDir = Join-Path $work 'verify'
     $r = Invoke-Program $sevenZip @('x', '-y', "-o$verifyDir", $paf) 120
     if ($r.Code -ne 0) { throw "7-Zip could not open the built $pafName (exit $($r.Code)): $($r.Out) $($r.Err)" }
     $preflight = New-Object System.Collections.Generic.List[string]
-    $builtBmp = Join-Path $verifyDir 'Other\Source\PortableApps.comInstaller.bmp'
-    if (-not (Test-Path -LiteralPath $builtBmp)) { $preflight.Add('built .paf.exe holds no Other\Source\PortableApps.comInstaller.bmp (the wizard stripped the banner)') }
+    $builtBmp = Join-Path $verifyDir '$PLUGINSDIR\modern-wizard.bmp'
+    if (-not (Test-Path -LiteralPath $builtBmp)) { $preflight.Add('built .paf.exe holds no $PLUGINSDIR\modern-wizard.bmp (the compiled-in installer banner is missing)') }
     elseif ((Sha256 $builtBmp) -ne $bannerHash) { $preflight.Add('built .paf.exe banner is not assets/paf-installer-banner.bmp') }
     else {
         $builtBmpInfo = Get-BmpInfo $builtBmp
         if ($builtBmpInfo.Width -ne 328 -or $builtBmpInfo.Height -ne 628) { $preflight.Add("built .paf.exe banner is $($builtBmpInfo.Width)x$($builtBmpInfo.Height), not 328x628") }
     }
-    $builtIco = Join-Path $verifyDir 'Other\Source\PortableApps.comInstaller.ico'
-    if (-not (Test-Path -LiteralPath $builtIco)) { $preflight.Add('built .paf.exe holds no Other\Source\PortableApps.comInstaller.ico (the wizard stripped the installer icon)') }
-    elseif ((Sha256 $builtIco) -ne $iconHash) { $preflight.Add('built .paf.exe installer icon is not muse.ico') }
     if (-not (Test-BytesContain $bytes $iconFrame)) { $preflight.Add('built .paf.exe does not carry the program icon frame (its file icon is not muse.ico)') }
     $builtLauncherIni = Join-Path $verifyDir 'App\AppInfo\Launcher\MuseDesktopPortable.ini'
     if (-not (Test-Path -LiteralPath $builtLauncherIni)) { $preflight.Add('built .paf.exe holds no App\AppInfo\Launcher\MuseDesktopPortable.ini') }
