@@ -6,12 +6,7 @@ namespace MuseDesktop.Core.Tests;
 
 public class DualWorkbenchTests
 {
-    private static string Root()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "MuseDesktop.sln"))) dir = dir.Parent;
-        return dir?.FullName ?? throw new InvalidOperationException("Missing repository.");
-    }
+    private static string Root() => RepoPaths.Root;
     private static string Source(string file) => File.ReadAllText(Path.Combine(Root(), file));
     private static string Workbench => Source("src/MuseDesktop/DualWindow.Workbench.cs");
 

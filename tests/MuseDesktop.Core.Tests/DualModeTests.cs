@@ -47,13 +47,7 @@ public class DualModeTests
         Assert.Contains(palette.All(), c => c.Id == "action.compare-mode");
     }
 
-    private static string Root()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "MuseDesktop.sln")))
-            dir = dir.Parent;
-        return dir?.FullName ?? throw new InvalidOperationException("Repository not found.");
-    }
+    private static string Root() => RepoPaths.Root;
 
     // MainWindow is one partial class split across MainWindow.xaml.cs and
     // the MainWindow.*.cs files; its source is all of them together

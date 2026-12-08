@@ -86,7 +86,7 @@ The per-release items below accumulated faster than on-machine passes ran. This 
 9. **Base behaviors:** tray Open/Reload/Exit + double-click; second launch wakes the window; voice dictation; F11 + Esc; resize/move → relaunch restores placement and zoom.
 10. **Installer lifecycle:** run the installer again (upgrade) → still signed in; uninstall answering **No** → program gone, data remains; reinstall, uninstall answering **Yes** → `%APPDATA%\MuseDesktop` and profile folders gone.
 11. **Screenshots** (README list): ⋯ menu, download in flight, tray menu, Settings window — supply to the maintainer for the README.
-12. **Log review:** `%APPDATA%\MuseDesktop\logs\musedesktop.log` — startup lines present, no ERROR entries beyond explained ones.
+12. **Log review:** `%APPDATA%\MuseDesktop\logs\run.log` — startup lines present, no ERROR entries beyond explained ones.
 
 ## Automated (CI must be green first)
 
@@ -125,7 +125,7 @@ The per-release items below accumulated faster than on-machine passes ran. This 
 - [ ] Voice: microphone is granted to muse.ai without extra prompts; dictation works
 - [ ] Zoom Ctrl + / − / 0 and F11 full screen (Esc exits)
 - [ ] Resize + move, quit, relaunch: placement and zoom restored
-- [ ] Check the log (`%APPDATA%\MuseDesktop\logs\musedesktop.log`): startup line present, no ERROR entries
+- [ ] Check the log (`%APPDATA%\MuseDesktop\logs\run.log`): startup line present, no ERROR entries
 - [ ] Capture the README screenshots (list in README → Screenshots) if the UI changed
 
 Record the outcome per item (pass / fail / not run) in the release notes working file. A "not run" item is reported as unverified — never silently treated as a pass.
@@ -270,7 +270,7 @@ Updates are the one feature that needs a *newer release* to fully exist. This se
 ## v0.14.0 — Slice 10 (diagnostics, support & help) on-machine items
 
 - [ ] **S10 #89 Diagnostics panel:** ⋯ → *Diagnostics…* — the report now opens with an "App & PC" block (architecture, Windows build matching Settings → System → About on this PC, .NET version, active profile name, update channel as set in Settings, app lock on/off), data sizes (active profile + settings folder, plausible against Explorer's folder properties), and "Recent errors" (the same ERROR lines as the log's tail, newest last); *Copy report* pastes the whole text; switch the update channel in Settings → the report's channel line follows
-- [ ] **S10 #93 Log actions:** in Diagnostics, *Copy last error* pastes exactly the newest `[ERROR]` line and the note confirms; with a log containing no errors (fresh log), the note says there's nothing to copy; *Open today's log* opens musedesktop.log in the default text editor; the log viewer (⋯ → *View log…*) has both actions too, and its *Copy last error* agrees with Diagnostics'
+- [ ] **S10 #93 Log actions:** in Diagnostics, *Copy last error* pastes exactly the newest `[ERROR]` line and the note confirms; with a log containing no errors (fresh log), the note says there's nothing to copy; *Open today's log* opens run.log in the default text editor; the log viewer (⋯ → *View log…*) has both actions too, and its *Copy last error* agrees with Diagnostics'
 - [ ] **S10 #90 Support bundle:** ⋯ → *Export support bundle…* (and from Diagnostics) — the preview lists manifest/diagnostics/log/settings/downloads and the "Not included" statement; *Choose where to save…* writes the .zip; open it and verify: exactly the listed files; `settings-support.json` contains NO `appLockHash`/`appLockSalt` values and no `https://` addresses (search the text); `log-redacted.txt` ends at the newest log lines and carries no query strings; `manifest.txt` matches the bundle contents; the app log records the export (file name + file count)
 - [ ] **S10 #95 Screenshot:** in the bundle preview, tick *Include a screenshot of the MuseDesktop window* — a preview image appears showing ONLY the MuseDesktop window with the conversation warning under it; finish the export — `screenshot.png` is in the zip and looks like the preview; export again WITHOUT ticking — no screenshot.png; with the app lock ON, start the export from the tray state (window hidden) — the checkbox is disabled with a reason
 - [ ] **S10 #91 Help:** ⋯ → *Help & troubleshooting…* — all seven topics listed; search "microphone" leaves the mic page, "zanzibar" shows the no-match line; each page's action button lands where it promises: sign-in → Settings at Privacy & security; notifications → Settings at Tray & notifications; WebView2 + page-won't-load → Diagnostics; downloads → Settings at Downloads; forgotten password → Settings at Data; with the PC OFFLINE the pages all still open and read fine; the GitHub link is the only element that needs the internet (and says so)
@@ -355,7 +355,7 @@ Updates are the one feature that needs a *newer release* to fully exist. This se
 - [ ] **R7C2 the beep sounds:** with Settings → Tray & notifications → "Beep when an approval needs my attention" ON (the default), start something in Muse that triggers an approval card, then switch to another app (MuseDesktop not active) before the card appears — when the card appears: a beep within about a second and the taskbar button flashes; the card is still waiting, unanswered (the app never answers it)
 - [ ] **R7C2 reminders repeat:** leave that card unanswered and stay in the other app — the beep sounds again roughly every 20 seconds while the card waits; answer the card (or just click back into MuseDesktop) — the reminders stop and don't resume for that card when you switch away again
 - [ ] **R7C2 quiet while watching:** trigger an approval card while the MuseDesktop window is active and you're looking at it — NO beep; focus the window mid-reminder-cycle — reminders stop
-- [ ] **R7C2 the log tells the story:** open the log (`%APPDATA%\MuseDesktop\logs\musedesktop.log`) after the checks above — it shows one line per event: "Approval card detected (signal: allow-prefix) — beep sounded", a "still waiting … reminder beep" line per reminder, a stop line when reminders end, "Approval card gone." — and NOTHING about what the card said, and no full URLs
+- [ ] **R7C2 the log tells the story:** open the log (`%APPDATA%\MuseDesktop\logs\run.log`) after the checks above — it shows one line per event: "Approval card detected (signal: allow-prefix) — beep sounded", a "still waiting … reminder beep" line per reminder, a stop line when reminders end, "Approval card gone." — and NOTHING about what the card said, and no full URLs
 - [ ] **R7C2 no false alarms:** ordinary chatting, long answers, and messages that merely discuss "allow" and "deny" produce no beeps; note any beep that fires with no approval-like prompt on screen (a page button whose label starts with "Allow" counting as a card is the known, accepted case — report anything else)
 - [ ] **R7C2 regressions:** Settings opens fine and the beep checkbox's tooltip mentions the 20-second reminders; the v1.8.6 Settings rail looks as it did in its own pass; a v1.8.5-style update (running app closed, finish-page checkbox) still works; About reads version 1.8.7
 

@@ -5,6 +5,13 @@ namespace MuseDesktop.Core.Tests;
 
 public class WindowsSupportTests
 {
+    private static string Root()
+    {
+        var root = RepoPaths.Find();
+        Assert.NotNull(root);
+        return root!;
+    }
+
     [Theory]
     [InlineData(true, 22000, "X64", "X64", true)]
     [InlineData(true, 26100, "x64", "x64", true)]
@@ -24,11 +31,7 @@ public class WindowsSupportTests
     [Fact]
     public void ShippingPipelinesAndInstallerEnforceTheX64OnlyTarget()
     {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "MuseDesktop.sln")))
-            dir = dir.Parent;
-        Assert.NotNull(dir);
-        var root = dir.FullName;
+        var root = Root();
         var ci = File.ReadAllText(Path.Combine(root, ".github/workflows/ci.yml"));
         var release = File.ReadAllText(Path.Combine(root, ".github/workflows/release.yml"));
         var installer = File.ReadAllText(Path.Combine(root, "installer/MuseDesktop.nsi"));
@@ -45,11 +48,7 @@ public class WindowsSupportTests
     [Fact]
     public void ShippingPipelinesBuildThePortableAppsPackageNotTheZip()
     {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "MuseDesktop.sln")))
-            dir = dir.Parent;
-        Assert.NotNull(dir);
-        var root = dir.FullName;
+        var root = Root();
         var ci = File.ReadAllText(Path.Combine(root, ".github/workflows/ci.yml"));
         var release = File.ReadAllText(Path.Combine(root, ".github/workflows/release.yml"));
         var sign = File.ReadAllText(Path.Combine(root, ".github/workflows/sign-release.yml"));
@@ -67,11 +66,7 @@ public class WindowsSupportTests
     [Fact]
     public void ReleaseOutputIsIsolatedAndRecoveryDoesNotRequireMovingTags()
     {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "MuseDesktop.sln")))
-            dir = dir.Parent;
-        Assert.NotNull(dir);
-        var release = File.ReadAllText(Path.Combine(dir.FullName, ".github/workflows/release.yml"));
+        var release = File.ReadAllText(Path.Combine(Root(), ".github/workflows/release.yml"));
         Assert.Contains("path: release-assets/*", release);
         Assert.Contains("assets = pathlib.Path(\"release-assets\")", release);
         Assert.DoesNotContain("path: assets", release);

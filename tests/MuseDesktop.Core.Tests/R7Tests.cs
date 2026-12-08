@@ -215,7 +215,7 @@ public class SpanishCatalogTests
         {
             AppVersion = "1.8.0",
             SettingsPath = "settings.json",
-            LogPath = "musedesktop.log",
+            LogPath = "run.log",
             ProfileDir = "profiles",
             LanguageCoverageLines = LocalizationCoverage.ReportLines(StringCatalog.Tables),
             ActiveLanguageLine = "es-ES (Español (España))",
