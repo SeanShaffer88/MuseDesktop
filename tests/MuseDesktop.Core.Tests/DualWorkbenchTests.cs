@@ -15,6 +15,19 @@ public class DualWorkbenchTests
     private static string Source(string file) => File.ReadAllText(Path.Combine(Root(), file));
     private static string Workbench => Source("src/MuseDesktop/DualWindow.Workbench.cs");
 
+    // MainWindow is one partial class split across MainWindow.xaml.cs and
+    // the MainWindow.*.cs files; its source is all of them together
+    // (MainWindow.xaml.cs first, the rest in name order).
+    private static string MainWindowSource()
+    {
+        var shell = Path.Combine(Root(), "src", "MuseDesktop");
+        var parts = Directory.GetFiles(shell, "MainWindow.*.cs")
+            .Where(f => !f.EndsWith("MainWindow.xaml.cs", StringComparison.Ordinal))
+            .OrderBy(f => Path.GetFileName(f), StringComparer.Ordinal);
+        return File.ReadAllText(Path.Combine(shell, "MainWindow.xaml.cs"))
+            + string.Concat(parts.Select(File.ReadAllText));
+    }
+
     [Fact]
     public void TwentyRequestedFeaturesHaveDistinctStableIds()
     {
@@ -209,7 +222,7 @@ public class DualWorkbenchTests
     [Fact]
     public void DownloadsReuseSafetyPoliciesWithoutCrossAccountHiddenRetries()
     {
-        var main = Source("src/MuseDesktop/MainWindow.xaml.cs");
+        var main = MainWindowSource();
         Assert.Contains("HandleDownloadStarting(e, folder", main);
         Assert.Contains("allowQuietQueue: profileId == _settings.ActiveProfileId", main);
         Assert.Contains("_dualNonActiveDownloadUris.Contains(uri)", main);
@@ -239,7 +252,7 @@ public class DualWorkbenchTests
         Assert.Contains("PlacementClamp.Clamp", Workbench);
         Assert.Contains("RestoreBounds", Workbench);
         Assert.Contains("OnOwnerClosing", Workbench);
-        var main = Source("src/MuseDesktop/MainWindow.xaml.cs");
+        var main = MainWindowSource();
         Assert.Contains("session is { RestoreOnLaunch: true, WasOpen: true }", main);
         Assert.Contains("_safeMode || !_webReady || !IsVisible", main);
     }

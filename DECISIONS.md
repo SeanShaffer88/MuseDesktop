@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-12-08 — MainWindow.xaml.cs split into partial-class files (no behavior change)
+
+- The 9,395-line `MainWindow.xaml.cs` is split into 28 `MainWindow.*.cs` partial-class files by area (Tabs, Chrome, WebView, Downloads, Settings, Lock, Approvals, Workspaces, and so on), following the existing `MainWindow.QuickAttach.cs` and `DualWindow.Workbench.cs` precedents. The move is mechanical only: no member was edited, renamed, reordered within itself, or re-signed. All field declarations stayed in `MainWindow.xaml.cs` with the constructor and the window lifecycle, so field initialization order is unchanged.
+- Proof it is a pure move: the members were partitioned with the Roslyn syntax tree (510 top-level members, each moved whole, nested types kept whole), and the multiset of non-blank class-body lines across the original two files equals the multiset across the 28 split files exactly — no line added, removed, or changed outside file headers/usings.
+- The source-contract tests that read `MainWindow.xaml.cs` now read the whole partial class (`MainWindow.xaml.cs` first, then the `MainWindow.*.cs` files in name order) through a per-file helper; every assertion is unchanged, including the exact-count and ordering-sensitive ones, which the concatenation preserves.
+
 ## 2026-12-08 — The portable package adopts the PAF-ONLY rule (v2.6.0)
 
 - **The standing rule (2026-12-08):** every portable is a real `.paf.exe`, never a basic zip, and every PAF package must carry (1) real PAL cleanup code, (2) an installer icon matching the program icon, (3) a launcher icon matching the program icon, (4) a custom left-side installer banner. The v2.6.0 package as built on 2026-12-07 had none of the four in effect: `paf-tree` emits `appicon.ico` from `muse.ico` but no `launcher.ini`, no PAL launcher binary (its root exe is a copy of the app exe), and no banner. This change closes all four before the PR merges.

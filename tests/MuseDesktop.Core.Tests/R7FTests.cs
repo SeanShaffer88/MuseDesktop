@@ -243,10 +243,22 @@ public class PasswordHardeningWiringTests
     private static string ShellFile(string name) =>
         File.ReadAllText(Path.Combine(RepoRoot(), "src", "MuseDesktop", name));
 
+    // MainWindow is one partial class split across MainWindow.xaml.cs and
+    // the MainWindow.*.cs files; its source is all of them together
+    // (MainWindow.xaml.cs first, the rest in name order).
+    private static string ShellMainWindow()
+    {
+        var shell = Path.Combine(RepoRoot(), "src", "MuseDesktop");
+        var parts = Directory.GetFiles(shell, "MainWindow.*.cs")
+            .Where(f => !f.EndsWith("MainWindow.xaml.cs", StringComparison.Ordinal))
+            .OrderBy(f => Path.GetFileName(f), StringComparer.Ordinal);
+        return ShellFile("MainWindow.xaml.cs") + string.Concat(parts.Select(File.ReadAllText));
+    }
+
     [Fact]
     public void MainWindow_AppliesPasswordAutosaveOff_Unconditionally()
     {
-        var main = ShellFile("MainWindow.xaml.cs");
+        var main = ShellMainWindow();
         // Both application points (init + live apply) hard-code off,
         // and NOTHING in the shell applies the stored setting.
         Assert.Equal(2, main.Split("IsPasswordAutosaveEnabled = false").Length - 1);

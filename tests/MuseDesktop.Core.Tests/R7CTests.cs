@@ -328,6 +328,18 @@ public class ApprovalBeepWiringTests
     private static string ShellFile(string name) =>
         File.ReadAllText(Path.Combine(RepoRoot(), "src", "MuseDesktop", name));
 
+    // MainWindow is one partial class split across MainWindow.xaml.cs and
+    // the MainWindow.*.cs files; its source is all of them together
+    // (MainWindow.xaml.cs first, the rest in name order).
+    private static string ShellMainWindow()
+    {
+        var shell = Path.Combine(RepoRoot(), "src", "MuseDesktop");
+        var parts = Directory.GetFiles(shell, "MainWindow.*.cs")
+            .Where(f => !f.EndsWith("MainWindow.xaml.cs", StringComparison.Ordinal))
+            .OrderBy(f => Path.GetFileName(f), StringComparer.Ordinal);
+        return ShellFile("MainWindow.xaml.cs") + string.Concat(parts.Select(File.ReadAllText));
+    }
+
     [Fact]
     public void Watcher_ReportsBothTransitions_AndNeverClicks()
     {
@@ -388,7 +400,7 @@ public class ApprovalBeepWiringTests
     [Fact]
     public void Shell_HandlesBothTransitions_AndConsultsTheSetting()
     {
-        var main = ShellFile("MainWindow.xaml.cs");
+        var main = ShellMainWindow();
         Assert.Contains("PageBridgeKind.ApprovalAppeared", main);
         Assert.Contains("PageBridgeKind.ApprovalGone", main);
         Assert.Contains("_settings.ApprovalBeepEnabled", main);
@@ -398,7 +410,7 @@ public class ApprovalBeepWiringTests
     [Fact]
     public void Shell_PassesTheSignal_AsksForReminders_AndLogsOutcomes()
     {
-        var main = ShellFile("MainWindow.xaml.cs");
+        var main = ShellMainWindow();
         // The watcher's signal reaches the policy…
         Assert.Contains("OnApprovalCardAppeared(message.Signal)", main);
         // …the reminder tick asks Core whether a repeat is due…

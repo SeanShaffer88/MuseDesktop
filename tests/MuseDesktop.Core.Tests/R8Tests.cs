@@ -110,10 +110,22 @@ public class ApprovalToastWiringTests
     private static string ShellFile(string name) =>
         File.ReadAllText(Path.Combine(RepoRoot(), "src", "MuseDesktop", name));
 
+    // MainWindow is one partial class split across MainWindow.xaml.cs and
+    // the MainWindow.*.cs files; its source is all of them together
+    // (MainWindow.xaml.cs first, the rest in name order).
+    private static string ShellMainWindow()
+    {
+        var shell = Path.Combine(RepoRoot(), "src", "MuseDesktop");
+        var parts = Directory.GetFiles(shell, "MainWindow.*.cs")
+            .Where(f => !f.EndsWith("MainWindow.xaml.cs", StringComparison.Ordinal))
+            .OrderBy(f => Path.GetFileName(f), StringComparer.Ordinal);
+        return ShellFile("MainWindow.xaml.cs") + string.Concat(parts.Select(File.ReadAllText));
+    }
+
     [Fact]
     public void Shell_AsksThePolicyWithEitherChannel_AndFansOut()
     {
-        var main = ShellFile("MainWindow.xaml.cs");
+        var main = ShellMainWindow();
         // Both call sites judge with beep-or-toast, so a toast-only
         // user still gets alerts and a beep-only user is unchanged.
         Assert.Contains("_settings.ApprovalBeepEnabled || _settings.ApprovalToastEnabled", main);

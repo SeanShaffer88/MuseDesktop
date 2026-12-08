@@ -14,6 +14,21 @@ public class CrossProgramEnhancementsTests
         return File.ReadAllText(Path.Combine(dir?.FullName ?? throw new InvalidOperationException(), file));
     }
 
+    // MainWindow is one partial class split across MainWindow.xaml.cs and
+    // the MainWindow.*.cs files; its source is all of them together
+    // (MainWindow.xaml.cs first, the rest in name order).
+    private static string MainWindowSource()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "MuseDesktop.sln"))) dir = dir.Parent;
+        var shell = Path.Combine(dir?.FullName ?? throw new InvalidOperationException(), "src", "MuseDesktop");
+        var parts = Directory.GetFiles(shell, "MainWindow.*.cs")
+            .Where(f => !f.EndsWith("MainWindow.xaml.cs", StringComparison.Ordinal))
+            .OrderBy(f => Path.GetFileName(f), StringComparer.Ordinal);
+        return File.ReadAllText(Path.Combine(shell, "MainWindow.xaml.cs"))
+            + string.Concat(parts.Select(File.ReadAllText));
+    }
+
     [Theory]
     [InlineData("https://person:secret@muse.ai/")]
     [InlineData("blob:null/private")]
@@ -102,7 +117,7 @@ public class CrossProgramEnhancementsTests
         Assert.Contains("generation != _quickAttachGeneration", source);
         Assert.Contains("_isLocked || !_settings.QuickAttachStripEnabled", source);
         Assert.Contains("_quickAttachScan?.Cancel()", source);
-        Assert.Contains("CancelQuickAttachRefresh()", Source("src/MuseDesktop/MainWindow.xaml.cs"));
+        Assert.Contains("CancelQuickAttachRefresh()", MainWindowSource());
     }
 
     [Fact]

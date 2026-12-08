@@ -899,6 +899,18 @@ public class ShellLocalizationAndAuditTests
 
     private static string ShellDir() => Path.Combine(RepoRoot(), "src", "MuseDesktop");
 
+    // MainWindow is one partial class split across MainWindow.xaml.cs and
+    // the MainWindow.*.cs files; its source is all of them together
+    // (MainWindow.xaml.cs first, the rest in name order).
+    private static string MainWindowSource()
+    {
+        var parts = Directory.GetFiles(ShellDir(), "MainWindow.*.cs")
+            .Where(f => !f.EndsWith("MainWindow.xaml.cs", StringComparison.Ordinal))
+            .OrderBy(f => Path.GetFileName(f), StringComparer.Ordinal);
+        return File.ReadAllText(Path.Combine(ShellDir(), "MainWindow.xaml.cs"))
+            + string.Concat(parts.Select(File.ReadAllText));
+    }
+
     private static IEnumerable<XElement> DescendantsSkippingTemplates(XElement root)
     {
         foreach (var child in root.Elements())
@@ -982,7 +994,7 @@ public class ShellLocalizationAndAuditTests
         // (page title + profile name) must never come back: the
         // shell assigns the Core constant and Compose no longer
         // exists to call.
-        var main = File.ReadAllText(Path.Combine(ShellDir(), "MainWindow.xaml.cs"));
+        var main = MainWindowSource();
         Assert.Contains("Title = WindowTitle.Text;", main);
         Assert.DoesNotContain("WindowTitle.Compose", main);
     }
