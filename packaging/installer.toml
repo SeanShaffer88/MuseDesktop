@@ -11,7 +11,7 @@
 # LICENSE and src/MuseDesktop/muse.ico, so the plain names below are
 # what the pack step sees.
 program_name = "MuseDesktop"
-version = "2.6.0"
+version = "2.6.1"
 tagline = "A Windows 11 x64 desktop home for Muse — independent Dual chats, multiple profiles, native window layouts and local-only preferences."
 exe_name = "MuseDesktop.exe"
 publisher = "Sean Shaffer"
@@ -33,7 +33,7 @@ compression = "deflate"
 # PortableApps.com Installer, the release pinned as
 # portableapps_installer in packaging/crimsoninstall.json.
 # package_version is not written here on purpose: paf-tree derives it
-# from version by padding to four parts (2.6.0 -> 2.6.0.0). close_exe
+# from version by padding to four parts (2.6.1 -> 2.6.1.0). close_exe
 # is not set either: the executable it would name is MuseDesktop.exe,
 # which is the Start executable, and the official installer already
 # checks that one itself.

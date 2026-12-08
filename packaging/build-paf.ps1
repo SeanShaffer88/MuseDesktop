@@ -341,6 +341,12 @@ try {
     $wizardIco = Join-Path $builderDir 'App\installer\PortableApps.comInstaller.ico'
     if (-not (Test-Path -LiteralPath $wizardBmp)) { throw "The builder package holds no App\installer\PortableApps.comInstaller.bmp — the pin moved; re-check the branding slot." }
     if (-not (Test-Path -LiteralPath $wizardIco)) { throw "The builder package holds no App\installer\PortableApps.comInstaller.ico — the pin moved; re-check the branding slot." }
+    # Record the stock banner's hash before it is replaced (DevTools
+    # portableapps docs/22, section 8): a future PortableApps release
+    # that changes its stock branding then shows in the build log
+    # instead of passing silently under the custom banner.
+    $stockBannerHash = Sha256 $wizardBmp
+    Write-Host "  stock banner in the pinned builder package: sha256 $stockBannerHash"
     $bannerHash = Sha256 $bannerSrc
     $iconHash = Sha256 (Join-Path $repoRoot 'src\MuseDesktop\muse.ico')
     Copy-Item -LiteralPath $bannerSrc -Destination $wizardBmp -Force
@@ -536,8 +542,12 @@ try {
     # 7-Zip and check (1) the output is a .paf.exe and no portable
     # .zip was produced, (2) the launcher.ini PAL cleanup entries
     # are present, (3) installer + launcher icons match muse.ico,
-    # (4) the banner image is present with the right hash. A failure
-    # here is a release blocker, not a warning.
+    # (4) the banner image is present with the right hash,
+    # (5) installer.ini is present and keeps Data on upgrade,
+    # (6) the payload exe and its portable marker are present
+    # (DevTools portableapps docs/22: verify the required files in
+    # the built package, not only in the tree). A failure here is a
+    # release blocker, not a warning.
     $verifyDir = Join-Path $work 'verify'
     $r = Invoke-Program $sevenZip @('x', '-y', "-o$verifyDir", $paf) 120
     if ($r.Code -ne 0) { throw "7-Zip could not open the built $pafName (exit $($r.Code)): $($r.Out) $($r.Err)" }
@@ -568,10 +578,21 @@ try {
     if (-not (Test-Path -LiteralPath (Join-Path $verifyDir 'MuseDesktopPortable.exe'))) {
         $preflight.Add('built .paf.exe holds no MuseDesktopPortable.exe launcher at its root')
     }
+    $builtInstallerIni = Join-Path $verifyDir 'App\AppInfo\installer.ini'
+    if (-not (Test-Path -LiteralPath $builtInstallerIni)) { $preflight.Add('built .paf.exe holds no App\AppInfo\installer.ini') }
+    elseif (-not ([System.IO.File]::ReadAllText($builtInstallerIni)).Contains('RemoveDataDirectory=false')) {
+        $preflight.Add('built .paf.exe installer.ini does not keep Data on upgrade (RemoveDataDirectory=false missing)')
+    }
+    if (-not (Test-Path -LiteralPath (Join-Path $verifyDir 'App\MuseDesktop\MuseDesktop.exe'))) {
+        $preflight.Add('built .paf.exe holds no payload at App\MuseDesktop\MuseDesktop.exe')
+    }
+    if (-not (Test-Path -LiteralPath (Join-Path $verifyDir 'App\MuseDesktop\portable.txt'))) {
+        $preflight.Add('built .paf.exe holds no portable.txt beside the payload exe')
+    }
     $zips = @(Get-ChildItem -LiteralPath $work -Filter '*.zip' -File -Force -Recurse -ErrorAction SilentlyContinue)
     if ($zips.Count -gt 0) { $preflight.Add("a portable .zip was produced ($($zips[0].Name)); the portable is a .paf.exe only") }
     if ($preflight.Count -gt 0) { throw "PAF preflight failed: $($preflight -join '; ')." }
-    Write-Host '  preflight: .paf.exe only, banner + icons match, PAL cleanup present in the built artifact'
+    Write-Host '  preflight: .paf.exe only, banner + icons match, PAL cleanup + Data rule + payload present in the built artifact'
 
     $outFile = Join-Path $OutputDir $pafName
     Copy-Item -LiteralPath $paf -Destination $outFile -Force

@@ -167,8 +167,10 @@ public static class AppPaths
 
 /// <summary>
 /// A tiny local-only diagnostic log: timestamped lines, no telemetry, and a
-/// single rollover file so it can never grow without bound. Callers pass
-/// already-safe text; URLs must go through <see cref="UrlPolicy.RedactForLog"/>.
+/// single rollover file so it can never grow without bound. Every line
+/// passes through <see cref="LogScrubber"/> before it reaches the file, and
+/// URLs are cut to host + path by <see cref="UrlPolicy.RedactForLog"/>.
+/// Callers must still keep page content out of log text.
 /// </summary>
 public sealed class DiagnosticLog
 {
@@ -212,11 +214,12 @@ public sealed class DiagnosticLog
             File.Move(_path, _path + ".old", overwrite: true);
     }
 
-    /// <summary>One event, one line, bounded length — log text cannot smuggle newlines.</summary>
+    /// <summary>One event, one line, bounded length — log text cannot smuggle newlines. The scrubber runs before the length cut, so the cut can never leave half a secret behind.</summary>
     public static string Sanitize(string message)
     {
         var clean = message.Replace('\r', ' ').Replace('\n', ' ');
         clean = HttpUrlPattern.Replace(clean, match => UrlPolicy.RedactForLog(match.Value));
+        clean = LogScrubber.Scrub(clean);
         return clean.Length <= 500 ? clean : clean[..500];
     }
 }

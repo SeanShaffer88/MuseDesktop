@@ -2,6 +2,20 @@
 
 The release notes MuseDesktop shows on the first launch of a new version (S9 #82). This file is generated from CHANGELOG.md's current-version section at release time (see RELEASE_CHECKLIST.md) — do not edit it by hand; a test pins it to the changelog so the two can't drift.
 
+## [2.6.1] - 2026-12-08
+
+### Fixed
+
+- **The log now scrubs secrets.** Each log line passes through a secret scrubber before the app writes the line to run.log. The scrubber hides bearer tokens and authorization headers. It hides passwords, API keys, cookie values, and long token strings in key-value pairs and web addresses. It keeps normal text, file paths, and error messages as they are.
+- **The Core tests find the repo root in a safe way.** The tests now pass with the test runner in the test folder. They also pass with the runner at its install path. The old way failed in the second case.
+- **A page test time limit is higher.** The limit went from 1 second to 10 seconds. A slow test machine no longer fails the page tests on time alone.
+
+### Changed
+
+- **The log file has a new name.** The diagnostic log is now run.log. An old musedesktop.log file stays in place. The app does not delete it, move it, or merge it.
+- **The main window code lives in small files now.** One 9,395-line file is now 28 files. Each file holds one area of the window. The change moves code only. The app acts the same as before.
+- **The portable package build logs more and checks more.** The build writes the stock installer banner hash to the build log before it puts the MuseDesktop banner in place. The build check now also proves the built package holds the rule that keeps user data on upgrade, the program file, and the portable marker file.
+
 ## [2.6.0] - 2026-12-07
 
 ### Changed
