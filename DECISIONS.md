@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-12-09 — CI proves the portable copy leaves no host residue
+
+- **The gap.** The portable package keeps app data in its Data folder. Its launcher saves and restores two registry keys on exit: `HKCU\Software\Classes\musedesktop` and the `HKCU` Run key. No run had diffed the host before and after a portable run.
+- **The proof.** A standalone workflow (`.github/workflows/portable-residue-proof.yml`) runs `scripts/Test-PortableResidue.ps1`. The tree package builds through the release path, so the generated PortableApps.com Launcher is the real one. The package stands by inert extraction with a marker in Data. The driver snapshots the watched spots, runs the app once through the package launcher with `--smoke-test` passed through, and diffs the watched spots after exit.
+- **The watched spots.** Files: `%APPDATA%\MuseDesktop`, `%LOCALAPPDATA%\MuseDesktop`, `%APPDATA%\Microsoft\Windows\Recent\AutomaticDestinations`, and MuseDesktop-named files under Start Menu Programs and the Desktop. Registry: the two launcher keys, `HKCU\Software\MuseDesktop`, and musedesktop-named keys under `HKCU\Software\Classes`. File entries hash content. Registry entries hash value data.
+- **The result.** Run: https://github.com/SeanShaffer88/MuseDesktop/actions/runs/48419050974 — stand, snap, run, residue, and data legs all pass. No watched spot outside the package changes, and the Data marker stands whole.
+- **Scope and what stays Unverified.** The diff covers the named spots only; runner noise outside them is out of scope by design. The PortableApps Platform round-trip stays Unverified.
+
 ## 2026-12-09 — CI proves the update download and verify
 
 - **The gap.** The silent update loop stood CI-proven for its back half only: close, install, and launch, with installers built locally. Its front half stood Unverified: the notice (the check finding a real release), the download of the real installer, and the SHA-256 verify against the release's SHA256SUMS.txt.
