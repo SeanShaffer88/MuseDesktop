@@ -1,0 +1,66 @@
+name: Portable upgrade proof
+
+# Proves the portable upgrade rule on a hosted Windows runner: take the
+# current release portable package by inert extraction, write a marker
+# into its Data folder, lay the tree's portable package over it the way
+# installer.ini rules (App and Other replaced, Data preserved), and
+# check that the marker survives and the app exe on disk is the new
+# build. The driver script is scripts/Test-PortableUpgrade.ps1; this
+# file only builds the two portable packages and calls it.
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  portable-upgrade:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Read the tree version
+        shell: pwsh
+        run: |
+          [xml]$shell = Get-Content src/MuseDesktop/MuseDesktop.csproj
+          "VERSION=$($shell.Project.PropertyGroup.Version)" >> $env:GITHUB_ENV
+      - name: Download the current release portable (the old copy)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          New-Item -ItemType Directory -Force proof/old | Out-Null
+          gh release download --repo ${{ github.repository }} --pattern 'MuseDesktopPortable_*.paf.exe' --dir proof/old
+          if ($LASTEXITCODE -ne 0) { throw "Release download failed." }
+          $old = Get-ChildItem proof/old -Filter 'MuseDesktopPortable_*.paf.exe' | Select-Object -First 1
+          if (-not $old) { throw "The release portable package did not download." }
+          Move-Item $old.FullName (Join-Path proof 'old-portable.paf.exe')
+      - name: Publish self-contained app
+        shell: pwsh
+        run: |
+          dotnet publish src/MuseDesktop/MuseDesktop.csproj -c Release -r win-x64 --self-contained true -o stage
+          if ($LASTEXITCODE -ne 0) { throw "Publish failed." }
+          Copy-Item README.md, LICENSE, KNOWN_LIMITATIONS.md, RELEASE_CHECKLIST.md stage/
+      - name: Build the tree portable package (the new copy)
+        shell: pwsh
+        run: |
+          # Same packaging path as the release workflow: the pinned
+          # CrimsonInstall stub plus packaging/build-paf.ps1.
+          New-Item -ItemType Directory -Force proof/new | Out-Null
+          $stub = Join-Path $env:RUNNER_TEMP "CrimsonInstall-v0.13.0-x64-Setup.exe"
+          Invoke-WebRequest "https://github.com/SeanShaffer88/CrimsonInstall/releases/download/v0.13.0/CrimsonInstall-v0.13.0-x64-Setup.exe" -OutFile $stub
+          & packaging/build-paf.ps1 -PayloadDir stage -Version $env:VERSION -StubPath $stub -OutputDir proof/new
+          if (-not $?) { throw "Portable package build failed." }
+          $new = Get-ChildItem proof/new -Filter 'MuseDesktopPortable_*.paf.exe' | Select-Object -First 1
+          if (-not $new) { throw "The tree portable package did not build." }
+          Move-Item $new.FullName (Join-Path proof 'new-portable.paf.exe')
+      - name: Prove the portable upgrade
+        shell: pwsh
+        run: |
+          pwsh -File scripts/Test-PortableUpgrade.ps1 -OldPafPath proof/old-portable.paf.exe -NewPafPath proof/new-portable.paf.exe
+          if ($LASTEXITCODE -ne 0) { throw "Portable upgrade proof failed." }
