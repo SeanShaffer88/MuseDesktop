@@ -699,6 +699,36 @@ public partial class App : System.Windows.Application
         Dispatcher.BeginInvoke(new Action(() => Shutdown(1)));
     }
 
+    /// <summary>
+    /// Show one smoke dialog and run its checks from the dialog's
+    /// ContentRendered event. The old code posted the checks with
+    /// Dispatcher.BeginInvoke at ContextIdle priority and then
+    /// blocked in the modal ShowDialog. ContextIdle is the lowest
+    /// dispatcher priority: the callback runs only when every
+    /// higher-priority queue is empty. The main window behind the
+    /// dialog stays busy (live WebView2 pages, per-second timers),
+    /// so the callback could starve for the whole run while the
+    /// modal dialog waited for input a headless runner can never
+    /// give. ContentRendered fires on the UI thread as soon as the
+    /// dialog has rendered, busy queue or not, so the checks always
+    /// run and the dialog always closes. See DECISIONS.md.
+    /// </summary>
+    private bool? ShowSmokeDialog(Window dialog, Action checks)
+    {
+        Exception? failure = null;
+        void OnContentRendered(object? sender, EventArgs e)
+        {
+            dialog.ContentRendered -= OnContentRendered;
+            try { checks(); }
+            catch (Exception ex) { failure = ex; }
+            finally { dialog.Close(); }
+        }
+        dialog.ContentRendered += OnContentRendered;
+        var result = FocusReturn.ShowDialog(dialog);
+        if (failure is not null) throw failure;
+        return result;
+    }
+
     private void SmokePromptAndAttachmentOptions(MainWindow owner)
     {
         Log.Info("SMOKE-TEST: prompt and attachment options");
@@ -707,58 +737,47 @@ public partial class App : System.Windows.Application
         var approvalProfile = working.Profiles.First(p => p.Id == working.ActiveProfileId);
         approvalProfile.AutoAcceptApprovalCards = true; // Working copy only; never apply during smoke.
         var settings = new SettingsWindow(working, Log, null, (_, _) => { }) { Owner = owner };
-        Exception? failure = null;
-        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, new Action(() =>
+        Log.Info("SMOKE-TEST: settings dialog opening");
+        ShowSmokeDialog(settings, () =>
         {
-            try
-            {
-                var host = (System.Windows.Controls.StackPanel)settings.FindName("QuickAttachOptionsHost");
-                var screenshot = host.Children.OfType<System.Windows.Controls.CheckBox>().Single();
-                if (!screenshot.IsVisible) throw new InvalidOperationException("Attachment controls are not visible.");
-                screenshot.IsChecked = false;
-                screenshot.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
-                host.Children.OfType<System.Windows.Controls.ComboBox>().Single().SelectedItem = 4;
-                if (working.QuickAttachIncludeScreenshots || working.QuickAttachMaxFiles != 4)
-                    throw new InvalidOperationException("Attachment preferences did not update the working settings.");
-                var approvalHost = (System.Windows.Controls.StackPanel)settings.FindName("AutoApprovalOptionsHost");
-                var approval = approvalHost.Children.OfType<System.Windows.Controls.CheckBox>().Single();
-                if (!approval.IsVisible || approval.IsChecked != true ||
-                    string.IsNullOrWhiteSpace(System.Windows.Automation.AutomationProperties.GetName(approval)) ||
-                    string.IsNullOrWhiteSpace(System.Windows.Automation.AutomationProperties.GetHelpText(approval)))
-                    throw new InvalidOperationException("Approval opt-in binding or accessible description failed.");
-                approval.IsChecked = false;
-                approval.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
-                if (approvalProfile.AutoAcceptApprovalCards)
-                    throw new InvalidOperationException("Disabling approval automation did not update the working profile.");
-            }
-            catch (Exception ex) { failure = ex; }
-            finally { settings.Close(); }
-        }));
-        FocusReturn.ShowDialog(settings);
-        if (failure is not null) throw failure;
+            Log.Info("SMOKE-TEST: settings dialog checks");
+            var host = (System.Windows.Controls.StackPanel)settings.FindName("QuickAttachOptionsHost");
+            var screenshot = host.Children.OfType<System.Windows.Controls.CheckBox>().Single();
+            if (!screenshot.IsVisible) throw new InvalidOperationException("Attachment controls are not visible.");
+            screenshot.IsChecked = false;
+            screenshot.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            host.Children.OfType<System.Windows.Controls.ComboBox>().Single().SelectedItem = 4;
+            if (working.QuickAttachIncludeScreenshots || working.QuickAttachMaxFiles != 4)
+                throw new InvalidOperationException("Attachment preferences did not update the working settings.");
+            var approvalHost = (System.Windows.Controls.StackPanel)settings.FindName("AutoApprovalOptionsHost");
+            var approval = approvalHost.Children.OfType<System.Windows.Controls.CheckBox>().Single();
+            if (!approval.IsVisible || approval.IsChecked != true ||
+                string.IsNullOrWhiteSpace(System.Windows.Automation.AutomationProperties.GetName(approval)) ||
+                string.IsNullOrWhiteSpace(System.Windows.Automation.AutomationProperties.GetHelpText(approval)))
+                throw new InvalidOperationException("Approval opt-in binding or accessible description failed.");
+            approval.IsChecked = false;
+            approval.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            if (approvalProfile.AutoAcceptApprovalCards)
+                throw new InvalidOperationException("Disabling approval automation did not update the working profile.");
+        });
 
         var prompt = new TextPromptWindow(Strings.Get("text_input"), Strings.Get("text_input"), "123456",
             multiline: true, maxLength: 5) { Owner = owner };
-        failure = null;
-        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, new Action(() =>
+        Log.Info("SMOKE-TEST: prompt dialog opening");
+        var accepted = ShowSmokeDialog(prompt, () =>
         {
-            try
-            {
-                var input = (System.Windows.Controls.TextBox)prompt.FindName("InputText");
-                var save = (System.Windows.Controls.Button)prompt.FindName("OkButton");
-                var count = (System.Windows.Controls.TextBlock)prompt.FindName("CharacterCount");
-                if (input.MaxLength != 5 || string.IsNullOrEmpty(count.Text) || input.Text != "123456")
-                    throw new InvalidOperationException("Prompt limits/count silently changed existing text.");
-                save.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
-                if (!prompt.IsVisible)
-                    throw new InvalidOperationException("Over-limit prompt was accepted.");
-                input.Text = "12345";
-                save.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
-            }
-            catch (Exception ex) { failure = ex; prompt.Close(); }
-        }));
-        var accepted = FocusReturn.ShowDialog(prompt);
-        if (failure is not null) throw failure;
+            Log.Info("SMOKE-TEST: prompt dialog checks");
+            var input = (System.Windows.Controls.TextBox)prompt.FindName("InputText");
+            var save = (System.Windows.Controls.Button)prompt.FindName("OkButton");
+            var count = (System.Windows.Controls.TextBlock)prompt.FindName("CharacterCount");
+            if (input.MaxLength != 5 || string.IsNullOrEmpty(count.Text) || input.Text != "123456")
+                throw new InvalidOperationException("Prompt limits/count silently changed existing text.");
+            save.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            if (!prompt.IsVisible)
+                throw new InvalidOperationException("Over-limit prompt was accepted.");
+            input.Text = "12345";
+            save.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        });
         if (accepted != true) throw new InvalidOperationException("Valid bounded prompt was not accepted.");
         Log.Info("SMOKE-TEST OK: attachment preferences and bounded multiline prompt verified");
     }
