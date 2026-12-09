@@ -39,7 +39,7 @@ public static class MachineQuery
 
         var options = CommandLine.Parse(args.Skip(1));
         if (options.Unknown.Count > 0 || options.ProtocolUri is not null
-            || options.SmokeTest || options.ShowHelp || options.ShowVersion)
+            || options.SmokeTest || options.CrashTest || options.ShowHelp || options.ShowVersion)
             return Usage("Preview accepts supported launch options only, not links or help/test flags.");
 
         if (string.IsNullOrWhiteSpace(options.ProfileId) && args.Skip(1).Any(arg =>

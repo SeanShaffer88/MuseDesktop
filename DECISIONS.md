@@ -25,6 +25,14 @@
 - **The measured state.** All four flags stand on: HIGH_ENTROPY_VA, DYNAMIC_BASE (ASLR), NX_COMPAT (DEP), GUARD_CF (CFG) — DllCharacteristics 0xC160. The first measure came from the shipped v2.6.7 exe itself, taken from the hash-verified portable package; the CI step confirms the state on every run. The script asserts exactly those four. A drop in any one fails the job.
 - **No project-file change.** No csproj or linker setting in this repo controls these flags; they come from the .NET publish output. The check guards the output, not a setting.
 
+## 2026-12-09 — CI proves the crash path with a deliberate exception
+
+- **What the app has today.** One crash handler exists: `DispatcherUnhandledException` in `App.xaml.cs`. It writes the full exception to `run.log` through `DiagnosticLog`. `DiagnosticLog.Sanitize` runs the URL cut and `LogScrubber` on each line. The app has no `AppDomain` handler, no task-exception handler, and no separate crash file or dump.
+- **The normal rule stays.** A normal dispatcher exception is marked handled. The app shows the recovery prompt and keeps the session. The crash proof does not change that rule.
+- **The test flag.** `--crash-test` follows `--smoke-test`. The parser records it as a known flag, and the machine-query preview rejects it as a test flag. After the dispatcher handler registers, the shell posts a deliberate `InvalidOperationException` to the dispatcher. For this flag only, the handler leaves the exception unhandled after the log write and skips the recovery prompt. The process then ends with a failure code.
+- **The CI proof.** A CI step runs the published exe with `--crash-test` after the smoke step. It requires three facts: the process ends before the step limit, the exit code is not zero, and `run.log` gains a new `[ERROR] Unhandled:` line for the deliberate exception. It asserts no crash file or dump, because the app writes none.
+- **No guard blocks the flag.** The machine query runs only for `--help-json` and `--preview-launch-json` as the first argument. A lone `--crash-test` reaches the normal parser and the crash path.
+
 ## 2026-12-09 — Settings search finds rows, not only sections
 
 - **The ask (SEAN, 2026-12-09).** Add search to the Settings window: a box at the top, typing filters the settings, an empty box shows everything.
