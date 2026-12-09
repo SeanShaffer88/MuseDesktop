@@ -8,12 +8,18 @@ Versions 0.6.0–0.14.0 below were internal development builds of the 100-enhanc
 
 ### Added
 
-- **Approval troubleshooting runs a safe probe.** Diagnostics shows the current safety gates, recent automatic scan and dispatch, plus a read-only test of the visible Muse page. The probe never clicks and does not prove Muse accepted the action. Live signed-in Muse markup remains unverified.
+- **Approval troubleshooting runs a safe probe.** Diagnostics shows the current safety gates. It shows the recent automatic scan and dispatch. It runs a read-only test of the visible Muse page. The probe never clicks. The probe does not prove that Muse accepted the action. Live signed-in Muse markup remains unverified.
+
+### Fixed
+
+- **Rollback to an older version works now.** The installer asks before it installs an older version. The prompt names the installed version. The prompt names the installer version. The user can stop the install.
+- **Settings files from older versions migrate now.** The app migrates the file on load. The app migrates the file on import. Shared settings stay in place. An upgraded profile does not run the first-run wizard again.
 
 ### Changed
 
-- **The More menu is grouped by intent now.** Navigate, View, Page, Tools and Help replace the flat action dump; Settings stays at the top level and existing actions and shortcuts remain.
-- **Settings has a clearer hierarchy now.** The wider window has white section headings, short accent rules and roomier cards.
+- **The updater writes the sums file beside the downloaded installer.** The file name is `SHA256SUMS.txt`. The file stands in the updates folder. A user can check the installer hash by hand.
+- **The More menu is grouped by intent now.** Navigate, View, Page, Tools, and Help replace the flat action list. Settings stays at the top level. Current actions and shortcuts remain.
+- **Settings has a clearer hierarchy now.** The window is wider. Section headings are white. Short accent rules mark each section. Cards have more room.
 
 ## [2.6.9] - 2026-12-09
 
