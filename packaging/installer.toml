@@ -11,7 +11,7 @@
 # LICENSE and src/MuseDesktop/muse.ico, so the plain names below are
 # what the pack step sees.
 program_name = "MuseDesktop"
-version = "2.6.5"
+version = "2.6.6"
 tagline = "A Windows 11 x64 desktop home for Muse — independent Dual chats, multiple profiles, native window layouts and local-only preferences."
 exe_name = "MuseDesktop.exe"
 publisher = "Sean Shaffer"

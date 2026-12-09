@@ -2,6 +2,17 @@
 
 The release notes MuseDesktop shows on the first launch of a new version (S9 #82). This file is generated from CHANGELOG.md's current-version section at release time (see RELEASE_CHECKLIST.md) — do not edit it by hand; a test pins it to the changelog so the two can't drift.
 
+## [2.6.6] - 2026-12-08
+
+### Fixed
+
+- **The Setup installer closes a running copy before it updates.** The installer finds the copy that runs from the install folder. In the window, the installer asks first. A command-line install closes the copy with no ask. The install stops if a copy stays running.
+- **An in-app update runs the installer in silent mode now.** The updater passed an NSIS flag to the installer. The installer does not know that flag. The installer exited at once, and the update did not run. The updater passes the installer's own silent install flags now. The installer closes the app, installs, and reopens the app.
+
+### Changed
+
+- **CI records the launch baseline numbers.** Each CI run starts the app one time. A tool reads the launch record from the log. The tool writes the baseline summary to the job report. The first numbers stand in the performance baseline doc. The numbers come from a CI runner. The numbers are not from a home PC.
+
 ## [2.6.5] - 2026-12-08
 
 ### Changed
