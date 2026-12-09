@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-12-08 — DownloadsWindow.xaml.cs and TrayController.cs split into partial-class files (no behavior change)
+
+- The 927-line `DownloadsWindow.xaml.cs` is split into 5 `DownloadsWindow.*.cs` partial-class files by area (History, Active, NotesVerify, SortArchive, Batch). The 916-line `TrayController.cs` is split into 4 `TrayController.*.cs` partial-class files by area (Menu, Notifications, Icon, Suspend). The moves are mechanical only: no member was edited, renamed, reordered within itself, or re-signed. All field declarations stayed in the main files with the constructors, so field initialization order is unchanged. The nested `Row` and `ActiveRow` types stayed in `DownloadsWindow.xaml.cs`, whole.
+- Proof it is a pure move: the multiset of non-blank class-body lines of each original file equals the multiset across its split files exactly (857 lines for DownloadsWindow, 852 for TrayController) — no line added, removed, or changed outside file headers and the `partial` keyword on the TrayController class declaration.
+- No source-contract test reads either file by path, so no test changed.
+
 ## 2026-12-08 — The smoke test has one overall deadline
 
 - **Why.** The v2.6.2 release run failed two times at the "Native Windows startup smoke test" step. The step cap is 120 seconds. The app did not exit in time. The step log held no app output, so no record named the stalled phase. The same code passed the same step in PR CI in 24 seconds.
@@ -796,3 +802,11 @@ Use the same parser and launch rules as the window. Respond before reading perso
 - **The gap.** PR #68 made the app write one launch measurement line per launch to run.log. Nothing read the lines back, so `docs/PERFORMANCE_BASELINE.md` could only be filled by hand.
 - **The tooling.** Core gains a pure parser (`LaunchMeasurementLog`), a summary (`LaunchBaselineSummary`: launch count plus min, median, and max for startup time, working set, and private memory), and a markdown renderer (`LaunchBaselineMarkdown`). The parser skips bad lines and never throws. A small console tool at `tools/BaselineTool` prints the summary block for a run.log path. It writes the block into the baseline doc only with an explicit `--doc` flag. The tool stays out of `MuseDesktop.sln`: it is dev tooling, not shipped product, and the release build never sees it.
 - **No invented numbers.** No real Windows run.log exists in the build environment, so the doc's summary block still says "Not measured". The first real run fills it with the steps the doc now records.
+
+## 2026-12-08 — Smoke dialog phase runs without modal dialogs
+
+- **The standing risk.** The timer fix above passed PR CI once. Three trigger styles — a ContextIdle post, ContentRendered, a dispatcher timer — failed or passed by luck in the same phase. Each design ran the checks from a dispatcher callback inside a modal `ShowDialog`. Each callback depended on work a busy, headless hosted runner may never do. One green run did not prove the cure.
+- **The fix.** The phase no longer opens modal dialogs. `ShowSmokeWindow` in App.xaml.cs shows each window non-modally, completes layout with `UpdateLayout`, runs the same checks in order on the smoke call stack, and closes the window in a finally block. No dispatcher callback, no render event, no nested modal pump sits between the phase and its checks. The checks, their order, the assertions, the phase progress lines, and the 100-second deadline are unchanged.
+- **The one seam.** `TextPromptWindow.OnOk` sets `DialogResult`, and that throws on a non-modal window. The OK decision now lives in `TextPromptWindow.TryAccept`: it returns false and shows the too-long note when the text passes the limit, and true when the text fits. `OnOk` sets the dialog result only when `TryAccept` returns true, so the real path is unchanged. The smoke checks still raise the OK button's Click event for the over-limit text — the button reaches the same decision and the window stays open — and call `TryAccept` for the valid text.
+- **The pure part.** The length rule moved to Core as `PromptTextRules` (`ClampLimit`, `IsWithinLimit`), with unit tests. The window clamps its limit and decides acceptance through it.
+- **Unverified.** The fix is gate-verified on the host. A green PR CI smoke step is the next proof. A green release-run smoke step waits for the next release run.

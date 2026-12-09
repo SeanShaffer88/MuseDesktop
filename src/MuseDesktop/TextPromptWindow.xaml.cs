@@ -1,4 +1,5 @@
 using System.Windows;
+using MuseDesktop.Core;
 
 namespace MuseDesktop;
 
@@ -17,7 +18,7 @@ public partial class TextPromptWindow : Window
     public TextPromptWindow(string title, string prompt, string initialText = "", bool multiline = false,
         string? okText = null, int maxLength = 1_000_000)
     {
-        _maxLength = Math.Clamp(maxLength, 1, 1_000_000);
+        _maxLength = PromptTextRules.ClampLimit(maxLength);
         InitializeComponent();
         Title = title;
         PromptText.Text = prompt;
@@ -59,10 +60,27 @@ public partial class TextPromptWindow : Window
         CharacterCount.Text = Strings.Format("ui.input_count", InputText.Text.Length, _maxLength);
         System.Windows.Automation.AutomationProperties.SetHelpText(InputText, CharacterCount.Text);
     }
+    /// <summary>
+    /// The OK decision, without the dialog result. True when the
+    /// text fits the limit and the prompt may accept. False when
+    /// the text is too long: the count line says so and focus
+    /// returns to the input. OnOk sets the dialog result from
+    /// this return. The smoke test calls this method directly:
+    /// it shows the window non-modally, and setting DialogResult
+    /// on a non-modal window throws.
+    /// </summary>
+    internal bool TryAccept()
+    {
+        if (PromptTextRules.IsWithinLimit(InputText.Text.Length, _maxLength))
+            return true;
+        CharacterCount.Text = Strings.Get("ui.input_too_long");
+        InputText.Focus();
+        return false;
+    }
+
     private void OnOk(object sender, RoutedEventArgs e)
     {
-        if (InputText.Text.Length > _maxLength)
-        { CharacterCount.Text = Strings.Get("ui.input_too_long"); InputText.Focus(); return; }
-        DialogResult = true;
+        if (TryAccept())
+            DialogResult = true;
     }
 }

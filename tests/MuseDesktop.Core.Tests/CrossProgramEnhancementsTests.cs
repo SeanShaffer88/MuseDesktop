@@ -228,7 +228,7 @@ public class CrossProgramEnhancementsTests
     {
         var source = Source("src/MuseDesktop/TextPromptWindow.xaml.cs");
         Assert.Contains("InputText.MaxLength = _maxLength", source);
-        Assert.Contains("InputText.Text.Length > _maxLength", source);
+        Assert.Contains("PromptTextRules.IsWithinLimit(InputText.Text.Length, _maxLength)", source);
         Assert.Contains("ui.input_count", source);
         Assert.Contains("ModifierKeys.Control", source);
         Assert.Contains("SetHelpText", source);
