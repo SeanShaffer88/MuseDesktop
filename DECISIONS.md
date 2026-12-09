@@ -1,5 +1,12 @@
 # Decisions
 
+## 2026-12-09 — The launch baseline rests on ten launches
+
+- **The gap.** The baseline in `docs/PERFORMANCE_BASELINE.md` rested on one launch from one CI smoke run. One sample gives a min, a median, and a max that are all the same number. It cannot show spread, and one slow or fast start becomes the whole record.
+- **The method.** A standalone workflow (`.github/workflows/launch-baseline.yml`) runs `scripts/Run-LaunchBaseline.ps1`. The driver starts the published app headless (`--smoke-test`) 10 times against one profile on the CI runner. Each start writes one launch measurement line to run.log. `tools/BaselineTool` sums the lines up, and the medians stand as the baseline values. The launch count lives in the driver and nowhere else. The driver fails if a start breaks or writes no measurement line, so a baseline over fewer launches cannot stand as the record.
+- **The result.** The first run is green: https://github.com/SeanShaffer88/MuseDesktop/actions/runs/48385301980 — 10 launches counted; startup min 1797 ms, median 2089 ms, max 6949 ms; working set median 167.4 MB; private memory median 68.3 MB. The block stands in `docs/PERFORMANCE_BASELINE.md`.
+- **What stays Unverified.** The numbers come from a CI runner, not a retail machine. No retail-machine claim stands on them.
+
 ## 2026-12-09 — CI proves the rollback path
 
 - **The gap.** The first rollback proof run (48363794803) passed three legs and failed the restore leg: the kept prior Setup in silent form exited 1. The cause stood in the installer: CrimsonInstall v0.13.0 refuses a downgrade without `--force`, and the rollback path never sets force, so a real rollback from Diagnostics hit the same wall.

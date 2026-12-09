@@ -10,9 +10,11 @@ The app now records one launch measurement at each launch. The record holds star
 
 The baseline tool reads a run.log and sums up every launch line in it: how many launches, plus min, median, and max for startup time, working set, and private memory. The tool lives at `tools/BaselineTool`. It is a dev tool. It is not part of the shipped app.
 
-Steps to fill this summary from a real run:
+Method: the summary below comes from the many-launch CI method. The workflow `.github/workflows/launch-baseline.yml` builds the tree and runs `scripts/Run-LaunchBaseline.ps1`. The driver starts the published app headless (`--smoke-test`) 10 times against one profile on the CI runner. Each start writes one launch measurement line to run.log. `tools/BaselineTool` then sums the lines up: the launch count, plus min, median, and max for startup time, working set, and private memory. The medians are the baseline values. The driver fails if a start breaks or writes no measurement line, so the count under the numbers is exact.
 
-1. Run a Release build on a real Windows machine. Launch the app at least five times.
+To fill this summary from a local run instead:
+
+1. Run a Release build. Launch the app at least five times.
 2. Find run.log. The Diagnostics report shows its path next to "Log:". The file rolls over to run.log.old at 1 MB; if both files exist, run the tool on each one.
 3. Print the summary: `dotnet run --project tools/BaselineTool -- <path to run.log>`. The tool only prints. It writes nothing.
 4. Write the summary into this doc only on purpose: add `--doc docs/PERFORMANCE_BASELINE.md` to the same command. The tool replaces only the block between the markers below.
@@ -20,16 +22,17 @@ Steps to fill this summary from a real run:
 
 <!-- baseline-summary:start -->
 
-Launches counted: 1
+Launches counted: 10
 
 | Metric | Min | Median | Max |
-| Startup (ms) | 5512 | 5512 | 5512 |
-| Working set (MB) | 166.3 | 166.3 | 166.3 |
-| Private memory (MB) | 67.3 | 67.3 | 67.3 |
+| --- | ---: | ---: | ---: |
+| Startup (ms) | 1797 | 2089 | 6949 |
+| Working set (MB) | 165.2 | 167.4 | 171.3 |
+| Private memory (MB) | 66.0 | 68.3 | 71.4 |
 
 <!-- baseline-summary:end -->
 
-Source: CI runner (windows-latest), 2026-12-08, run https://github.com/SeanShaffer88/MuseDesktop/actions/runs/48232923107 — one launch from the CI smoke run. No retail-machine claim.
+Source: CI runner (windows-latest), 2026-12-09, run https://github.com/SeanShaffer88/MuseDesktop/actions/runs/48385301980 — ten headless launches against one profile on the CI runner. No retail-machine claim.
 
 ## Test setup
 
