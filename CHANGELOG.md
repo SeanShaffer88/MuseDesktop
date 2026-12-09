@@ -4,6 +4,12 @@ All notable changes to MuseDesktop. Format follows Keep a Changelog; versions us
 
 Versions 0.6.0–0.14.0 below were internal development builds of the 100-enhancement program; they were never published as releases. Everything in them shipped together as **1.0.0** (2026-10-24).
 
+## [2.6.4] - 2026-12-08
+
+### Added
+
+- **A sound plays when an approval card pops up.** A new setting turns the sound on or off. The setting is on by default. The app ships four sounds: Bell, Chime, Ding, and TwoTone. Pick a sound in Settings. A preview plays the pick. The sound plays one time for each new approval card.
+
 ## [2.6.3] - 2026-12-08
 
 ### Added
