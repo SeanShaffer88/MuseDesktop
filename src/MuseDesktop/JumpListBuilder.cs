@@ -14,6 +14,15 @@ namespace MuseDesktop;
 /// never switches silently, and while the app is locked every task
 /// waits behind the lock. Rebuilt whenever the profile list or
 /// active profile changes; every failure is a log line.
+///
+/// A portable copy never applies a Jump List
+/// (<see cref="PortableShellPolicy.JumpListAllowed"/>): Windows
+/// stores the applied list in the host's AutomaticDestinations
+/// folder, and the PortableApps.com Launcher cannot clean that
+/// file up. Portable mode is fixed for the whole run — the
+/// location is resolved once at process start — so this gate
+/// covers the first apply too; no list is ever applied earlier
+/// in a portable run and then in need of clearing.
 /// </summary>
 public static class JumpListBuilder
 {
@@ -22,6 +31,12 @@ public static class JumpListBuilder
 
     public static void Apply(AppSettings settings, DiagnosticLog log)
     {
+        // Portable copies skip the Jump List whole: applying one
+        // writes a host file outside the portable folder (see the
+        // class summary). The skip is silent, like the portable
+        // skip of the toast identity errand.
+        if (!PortableShellPolicy.JumpListAllowed(AppPaths.IsPortable))
+            return;
         try
         {
             var exe = Environment.ProcessPath;

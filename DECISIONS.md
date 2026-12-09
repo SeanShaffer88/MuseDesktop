@@ -1,5 +1,15 @@
 # Decisions
 
+## 2026-12-08 — A portable copy never applies a Jump List
+
+- **The find.** One code path writes Jump List data: `JumpListBuilder.Apply` builds the task list and calls `JumpList.SetJumpList` and `Apply()`. Its one caller is `RefreshProfileIndicator`, which runs at startup and on each profile change. The call was not gated on portable mode. Windows stores the applied list in the host's `%APPDATA%\Microsoft\Windows\Recent\AutomaticDestinations` folder. A portable run wrote that host file at each launch and each profile change.
+- **The rule lives in Core.** A new `PortableShellPolicy.JumpListAllowed(isPortable)` returns true for installed copies only. Core tests pin both sides. The shape matches `PortableUpdatePolicy.SetupInstallerAllowed`: the shell passes `AppPaths.IsPortable`, Core holds the rule.
+- **The shell gate.** `JumpListBuilder.Apply` returns at once when the rule fails. The skip is silent, like the portable skip of the toast identity errand (`AppUserModelId.Ensure`). No other Jump List write path exists: no Jump List in XAML, no `SHAddToRecentDocs`, and the Frequent and Recent categories were already off.
+- **No clear step is needed.** Portable mode is resolved one time at process start (`AppPaths.Location`) and cannot change in a run. No portable run can apply a list before the gate acts, so no portable run has a list to clear.
+- **Normal mode is unchanged.** The gate passes and the same list is built and applied in the same order.
+- **What stays open.** Windows itself can record recent-items entries for files a user opens. That is an OS trace, not an app write (DevTools portableapps docs/18). The host-diff Windows pass in `KNOWN_LIMITATIONS.md` stays Unverified.
+- **Research.** DevTools portableapps docs/22 (the AppWrap launcher lessons: PAL owns registry keys, not host files the app creates) and docs/24 (the PAF root-cause study), plus docs/18 for the OS-trace limit. SeanShaffer88/aitools holds no Jump List material.
+
 ## 2026-12-08 — The approval alert plays a sound the user picks
 
 - **The ask (SEAN, 2026-12-08).** The approval alert gains a sound choice: when an Approval card pops up, the app plays a chime, bell, or other sound from a list of sounds included with the app. The option is on by default.
