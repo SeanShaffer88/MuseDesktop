@@ -1,0 +1,53 @@
+name: Portable update offer proof
+
+# Proves the portable update offer on a hosted Windows runner: build
+# the tree app stamped as v2.6.8, wrap it as that version's portable
+# package, stand it by inert extraction with a marker in Data, and run
+# one headless update check (--update-check-test) against the real
+# repo. The current Latest release is v2.6.9, so the check has a newer
+# release to find; the proof reads the offer back from run.log and
+# checks it names the portable package, never the Setup installer,
+# and that nothing was downloaded. The driver script is
+# scripts/Test-PortableUpdateOffer.ps1; this file only builds the old
+# package and calls it.
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  portable-update-offer:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Publish the app stamped as v2.6.8 (the old copy)
+        shell: pwsh
+        run: |
+          dotnet publish src/MuseDesktop/MuseDesktop.csproj -c Release -r win-x64 --self-contained true -p:Version=2.6.8 -o stage
+          if ($LASTEXITCODE -ne 0) { throw "Publish failed." }
+          Copy-Item README.md, LICENSE, KNOWN_LIMITATIONS.md, RELEASE_CHECKLIST.md stage/
+      - name: Build the v2.6.8 portable package (the old copy)
+        shell: pwsh
+        run: |
+          # Same packaging path as the release workflow: the pinned
+          # CrimsonInstall stub plus packaging/build-paf.ps1.
+          New-Item -ItemType Directory -Force proof/old | Out-Null
+          $stub = Join-Path $env:RUNNER_TEMP "CrimsonInstall-v0.14.0-x64-Setup.exe"
+          Invoke-WebRequest "https://github.com/SeanShaffer88/CrimsonInstall/releases/download/v0.14.0/CrimsonInstall-v0.14.0-x64-Setup.exe" -OutFile $stub
+          & packaging/build-paf.ps1 -PayloadDir stage -Version 2.6.8 -StubPath $stub -OutputDir proof/old
+          if (-not $?) { throw "Portable package build failed." }
+          $old = Get-ChildItem proof/old -Filter 'MuseDesktopPortable_*.paf.exe' | Select-Object -First 1
+          if (-not $old) { throw "The old portable package did not build." }
+          Move-Item $old.FullName (Join-Path proof 'old-portable.paf.exe')
+      - name: Prove the portable update offer
+        shell: pwsh
+        run: |
+          pwsh -File scripts/Test-PortableUpdateOffer.ps1 -OldPafPath proof/old-portable.paf.exe
+          if ($LASTEXITCODE -ne 0) { throw "Portable update offer proof failed." }
