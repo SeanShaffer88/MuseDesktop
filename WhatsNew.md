@@ -2,6 +2,12 @@
 
 The release notes MuseDesktop shows on the first launch of a new version (S9 #82). This file is generated from CHANGELOG.md's current-version section at release time (see RELEASE_CHECKLIST.md) — do not edit it by hand; a test pins it to the changelog so the two can't drift.
 
+## [2.6.8] - 2026-12-09
+
+### Changed
+
+- **CI checks the hardening flags of the published program file now.** The check reads the program file after the publish step. The check tests four flags: ASLR, DEP, high-entropy address space, and control flow guard. The build fails if the file loses one flag. The app does not change in this version.
+
 ## [2.6.7] - 2026-12-09
 
 ### Changed
