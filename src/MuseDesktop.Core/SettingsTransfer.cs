@@ -12,8 +12,9 @@ namespace MuseDesktop.Core;
 ///   (the check itself lives in <see cref="SettingsStore.TryImport"/>,
 ///   so every import path — this one, backup restore, full-data
 ///   restore — gets it). An older schema loads through the normal
-///   load path (<see cref="AppSettings.Sanitized"/> repairs it, the
-///   same repair every startup load gets).
+///   load path (the migration chain steps it up to the current
+///   schema, then <see cref="AppSettings.Sanitized"/> repairs it,
+///   the same repair every startup load gets).
 /// - An import never overwrites the current settings file blind: a
 ///   backup copy of the file as it stands is written FIRST, beside
 ///   it, and a backup that cannot be written stops the import —
