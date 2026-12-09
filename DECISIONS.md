@@ -1,5 +1,14 @@
 # Decisions
 
+## 2026-12-08 — The smoke test has one overall deadline
+
+- **Why.** The v2.6.2 release run failed two times at the "Native Windows startup smoke test" step. The step cap is 120 seconds. The app did not exit in time. The step log held no app output, so no record named the stalled phase. The same code passed the same step in PR CI in 24 seconds.
+- **One deadline for the whole run.** A new Core type (`SmokeDeadline`) sets one overall limit of 100 seconds. The per-phase caps stay as they are: 45 seconds for the WebView2 wait and 45 seconds for the Dual checks. The sum of the caps can pass the step cap, and the dialog phase had no cap. The overall deadline ends the run first.
+- **The deadline names the phase.** The type tracks the current phase: window build, WebView2 wait, Dual checks, prompt and attachment dialogs. The shell sets the phase at each phase entry. A `System.Threading.Timer` fires at the limit on a pool thread. The handler writes one run.log line with the phase name, then posts `Shutdown(1)` to the UI thread. The timer thread writes the log line, so the name lands even when the UI thread is the stuck part. `DiagnosticLog` locks on write, so the cross-thread write is safe.
+- **A finished run cannot expire.** Each exit path of `RunSmokeTest` marks the deadline finished before it calls `Shutdown`. The handler checks the finished flag first. A normal run behaves in the exact same way as before.
+- **The deadline math lives in Core.** `SmokeDeadline` takes an injectable elapsed-ms source, like `StartupClock`. Tests drive it with a fake clock and cover the limit, the expiry point, the phase tracking, and the finished flag.
+- **The release step will print the log.** The release workflow smoke step gains a finally block that prints the last 40 lines of run.log on pass and on fail. The file change ships apart from this entry: the connector cannot push `.github/workflows`, so the updated file is filed for a browser paste.
+
 ## 2026-12-08 — The app measures its own launch; SettingsWindow.xaml.cs splits into partial-class files
 
 - **One launch measurement per launch.** A new Core record (`LaunchMeasurement`) holds startup time in ms, working set in MB, private memory in MB, open tab count, and the time of the measurement. The record is pure data. It does no I/O. It formats itself as one log line.
