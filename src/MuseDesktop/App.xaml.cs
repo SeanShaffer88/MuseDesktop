@@ -40,7 +40,7 @@ public partial class App : System.Windows.Application
         }
 
         // The command-line surface (S3 #23, S4 #33; completed by
-        // S11 #100): --background, --smoke-test, --profile <id>,
+        // S11 #100): --background, --smoke-test, --crash-test, --profile <id>,
         // --settings, --home, --downloads, --dictate, --safe-mode and
         // musedesktop:// links; anything unknown is tolerated, never
         // fatal.
@@ -370,11 +370,31 @@ public partial class App : System.Windows.Application
             // Full exception (type, inner exceptions, stack) — v0.1.0 logged
             // only Message and the inner cause of its startup crash was lost.
             Log.Error($"Unhandled: {args.Exception}");
+            if (options.CrashTest)
+            {
+                // The crash proof must end as a real process failure. It
+                // leaves the exception unhandled after the normal log
+                // write, and it never blocks on the recovery prompt.
+                args.Handled = false;
+                return;
+            }
             args.Handled = true;
             System.Windows.MessageBox.Show(
                 Strings.Format("app.unhandled_error", AppPaths.LogPath),
                 "MuseDesktop", MessageBoxButton.OK, MessageBoxImage.Warning);
         };
+
+        if (options.CrashTest)
+        {
+            // Throw on the dispatcher, where the handler above owns the
+            // crash path. A direct throw here would bypass that handler.
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                throw new InvalidOperationException(
+                    "Crash test: deliberate unhandled exception.");
+            }));
+            return;
+        }
 
         _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
         var listener = new Thread(WaitForShowSignal) { IsBackground = true, Name = "ShowSignal" };
