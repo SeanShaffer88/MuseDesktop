@@ -54,6 +54,28 @@ jobs:
             if (Test-Path $log) { Get-Content $log -Tail 40 } else { Write-Host "No run.log found" }
           }
 
+      - name: Launch baseline from smoke run
+        if: always()
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:APPDATA "MuseDesktop\\logs\\run.log"
+          "## Launch baseline (CI smoke run)" >> $env:GITHUB_STEP_SUMMARY
+          if (-not (Test-Path $log)) {
+            $msg = "No run.log found for the smoke run. No launch measurement was recorded."
+            Write-Host $msg
+            $msg >> $env:GITHUB_STEP_SUMMARY
+            return
+          }
+          $block = dotnet run --project tools/BaselineTool -- $log
+          if ($LASTEXITCODE -ne 0) {
+            $msg = "The baseline tool failed on the smoke run log. No launch measurement was recorded."
+            Write-Host $msg
+            $msg >> $env:GITHUB_STEP_SUMMARY
+            return
+          }
+          $block | Write-Host
+          $block >> $env:GITHUB_STEP_SUMMARY
+
       - name: Generate CycloneDX SBOM
         uses: anchore/sbom-action@v0
         with:
