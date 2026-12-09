@@ -76,8 +76,8 @@ jobs:
       - name: Validate x64 installer packaging (CrimsonInstall)
         shell: pwsh
         run: |
-          $stub = Join-Path $env:RUNNER_TEMP "CrimsonInstall-v0.7.1-x64-Setup.exe"
-          Invoke-WebRequest "https://github.com/SeanShaffer88/CrimsonInstall/releases/download/v0.7.1/CrimsonInstall-v0.7.1-x64-Setup.exe" -OutFile $stub
+          $stub = Join-Path $env:RUNNER_TEMP "CrimsonInstall-v0.13.0-x64-Setup.exe"
+          Invoke-WebRequest "https://github.com/SeanShaffer88/CrimsonInstall/releases/download/v0.13.0/CrimsonInstall-v0.13.0-x64-Setup.exe" -OutFile $stub
           $version = ([xml](Get-Content src/MuseDesktop/MuseDesktop.csproj)).SelectSingleNode("//Version").InnerText
           & packaging/build-setup.ps1 -PayloadDir publish/win-x64 -Version $version -StubPath $stub -OutputDir (Join-Path $env:RUNNER_TEMP 'installer-check')
           if (-not $?) { throw "Installer packaging failed." }
@@ -85,8 +85,8 @@ jobs:
       - name: Validate portable packaging (PortableApps.com Format)
         shell: pwsh
         run: |
-          $stub = Join-Path $env:RUNNER_TEMP "CrimsonInstall-v0.7.1-x64-Setup.exe"
-          if (-not (Test-Path $stub)) { Invoke-WebRequest "https://github.com/SeanShaffer88/CrimsonInstall/releases/download/v0.7.1/CrimsonInstall-v0.7.1-x64-Setup.exe" -OutFile $stub }
+          $stub = Join-Path $env:RUNNER_TEMP "CrimsonInstall-v0.13.0-x64-Setup.exe"
+          if (-not (Test-Path $stub)) { Invoke-WebRequest "https://github.com/SeanShaffer88/CrimsonInstall/releases/download/v0.13.0/CrimsonInstall-v0.13.0-x64-Setup.exe" -OutFile $stub }
           $version = ([xml](Get-Content src/MuseDesktop/MuseDesktop.csproj)).SelectSingleNode("//Version").InnerText
           & packaging/build-paf.ps1 -PayloadDir publish/win-x64 -Version $version -StubPath $stub -OutputDir (Join-Path $env:RUNNER_TEMP 'paf-check')
           if (-not $?) { throw "Portable packaging failed." }
