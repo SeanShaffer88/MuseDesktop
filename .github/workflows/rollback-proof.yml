@@ -1,0 +1,53 @@
+name: Rollback proof
+
+# Proves the Diagnostics rollback path on a hosted Windows runner:
+# install the current release, leave the prior release Setup in the
+# rollback slot the way the updater leaves it, launch it the way
+# Diagnostics launches it (no arguments), then complete the same kept
+# installer silently and check that the installed version is the prior
+# release again. The driver script is scripts/Test-Rollback.ps1; this
+# file only downloads the two release Setups and calls it.
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rollback:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - name: Download the current release Setup
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          New-Item -ItemType Directory -Force proof | Out-Null
+          gh release download --repo ${{ github.repository }} --pattern 'MuseDesktop-Setup-*-x64.exe' --dir proof
+          if ($LASTEXITCODE -ne 0) { throw "Current release download failed." }
+          $file = Get-ChildItem proof -Filter 'MuseDesktop-Setup-*-x64.exe' | Select-Object -First 1
+          if (-not $file) { throw "The current release Setup did not download." }
+          if ($file.Name -notmatch '^MuseDesktop-Setup-v(.+)-x64\.exe$') { throw "Unexpected Setup name: $($file.Name)" }
+          "CURRENT_VERSION=$($Matches[1])" >> $env:GITHUB_ENV
+          Move-Item $file.FullName (Join-Path proof 'current-setup.exe')
+      - name: Download the prior release Setup (v2.6.8, the rollback target)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v2.6.8 --repo ${{ github.repository }} --pattern 'MuseDesktop-Setup-*-x64.exe' --dir proof
+          if ($LASTEXITCODE -ne 0) { throw "Prior release download failed." }
+          $file = Get-ChildItem proof -Filter 'MuseDesktop-Setup-*-x64.exe' | Select-Object -First 1
+          if (-not $file) { throw "The prior release Setup did not download." }
+          if ($file.Name -notmatch '^MuseDesktop-Setup-v(.+)-x64\.exe$') { throw "Unexpected Setup name: $($file.Name)" }
+          "PREVIOUS_VERSION=$($Matches[1])" >> $env:GITHUB_ENV
+          Move-Item $file.FullName (Join-Path proof 'previous-setup.exe')
+      - name: Prove the rollback path
+        shell: pwsh
+        run: |
+          pwsh -File scripts/Test-Rollback.ps1 -CurrentSetupPath proof/current-setup.exe -PreviousSetupPath proof/previous-setup.exe -CurrentVersion $env:CURRENT_VERSION -PreviousVersion $env:PREVIOUS_VERSION
+          if ($LASTEXITCODE -ne 0) { throw "Rollback proof failed." }
