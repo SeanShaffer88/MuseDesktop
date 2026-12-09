@@ -39,8 +39,11 @@
 #             reads current: the v0.14.0 silent downgrade guard
 #             stands, so no silent path can roll a machine back;
 #   restore — the kept installer starts with the Diagnostics form (no
-#             arguments, shell execute); the driver clicks Install in
-#             its window, then clicks "Install older version" on the
+#             arguments, shell execute); the driver walks its views —
+#             the window opens on a first view (Continue, Read
+#             License) and Install stands on a later view, so the
+#             driver clicks Continue until Install stands — clicks
+#             Install, then clicks "Install older version" on the
 #             downgrade prompt; the install ends, and the installed
 #             exe and the Apps & Features entry read as the prior
 #             version. The driver drives the window with user32 calls
@@ -244,6 +247,29 @@ function Click-Button($Button) {
     [void] [WindowDriver]::SendMessage($Button.Handle, [WindowDriver]::BM_CLICK, [IntPtr]::Zero, [IntPtr]::Zero)
 }
 
+function Advance-ToButton([System.Diagnostics.Process] $Process, [string] $Text, [int] $TimeoutSeconds) {
+    # Walk the installer's views to the view that holds $Text. The
+    # window opens on a first view whose buttons are Continue and
+    # Read License; Install stands on a later view. While Continue
+    # stands and the target does not, click Continue and poll the
+    # next view. One bounded wait covers the whole walk.
+    $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+    while ((Get-Date) -lt $deadline) {
+        if ($Process.HasExited) { return $null }
+        $continueButton = $null
+        foreach ($button in (Get-WindowButtons $Process)) {
+            if ($button.Text -eq $Text) { return $button }
+            if ($button.Text -eq 'Continue') { $continueButton = $button }
+        }
+        if ($continueButton) {
+            Click-Button $continueButton
+            Write-Host 'Clicked Continue. Waiting for the next view.'
+        }
+        Start-Sleep -Seconds 2
+    }
+    return $null
+}
+
 function Write-Result {
     $lines = [System.Collections.Generic.List[string]]::new()
     $lines.Add('## Rollback proof')
@@ -326,22 +352,23 @@ try {
     }
 
     # 4. restore — start the kept installer the way Diagnostics starts
-    # it: shell execute, no arguments. Click Install in its window,
-    # then click "Install older version" on the downgrade prompt, and
-    # judge the end state the rollback exists for: the installed
-    # version is the prior release again.
+    # it: shell execute, no arguments. Walk its views to Install (the
+    # first view offers Continue and Read License only), click
+    # Install, then click "Install older version" on the downgrade
+    # prompt, and judge the end state the rollback exists for: the
+    # installed version is the prior release again.
     if ($legs.keep.Pass) {
         Write-Host "Launching the kept installer with no arguments: $keptPath"
         $windowProcess = Start-Process -FilePath $keptPath -PassThru
 
-        $installButton = Wait-ForButton $windowProcess 'Install' 120
+        $installButton = Advance-ToButton $windowProcess 'Install' 120
         if (-not $installButton) {
             $seen = ($script:SeenButtonTexts | Sort-Object) -join '; '
             $legs.restore = @{ Pass = $false; Note = "no Install button appeared in the kept installer's window (buttons seen: $seen)" }
         } else {
             Click-Button $installButton
             Write-Host 'Clicked Install. Waiting for the downgrade prompt.'
-            $promptButton = Wait-ForButton $windowProcess 'Install older version' 120
+            $promptButton = Advance-ToButton $windowProcess 'Install older version' 120
             if (-not $promptButton) {
                 $seen = ($script:SeenButtonTexts | Sort-Object) -join '; '
                 $legs.restore = @{ Pass = $false; Note = "the downgrade prompt did not appear after Install (buttons seen: $seen)" }
