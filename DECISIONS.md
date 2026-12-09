@@ -1,5 +1,12 @@
 # Decisions
 
+## 2026-12-09 — CI proves the rollback path
+
+- **The gap.** The first rollback proof run (48363794803) passed three legs and failed the restore leg: the kept prior Setup in silent form exited 1. The cause stood in the installer: CrimsonInstall v0.13.0 refuses a downgrade without `--force`, and the rollback path never sets force, so a real rollback from Diagnostics hit the same wall.
+- **The fix.** SEAN picked a downgrade prompt in the installer window (2026-12-09). CrimsonInstall v0.14.0 asks once — "A newer version is installed. Install the older version anyway?" — and a yes installs with force; the silent path still refuses. MuseDesktop's pin moved to v0.14.0 (PR #99).
+- **The proof.** A standalone workflow (`.github/workflows/rollback-proof.yml`) runs `scripts/Test-Rollback.ps1`. Both Setups build through the release path with the pinned v0.14.0 stub: the current Setup at the tree version, the prior Setup stamped as the prior version. Four legs, each judged by machine state: current (the current Setup installs and the exe reads current), keep (the prior Setup stands in `updates\previous` under its release name, byte-identical), guard (the kept installer in silent form exits nonzero and the installed version still reads current), restore (the kept installer starts with no arguments, as Diagnostics starts it; the driver walks its views, clicks Install, then clicks "Install older version" on the downgrade prompt; the installed version reads prior again). Run: https://github.com/SeanShaffer88/MuseDesktop/actions/runs/48378146506 — all four legs pass.
+- **What stays Unverified.** The Diagnostics click-through on a real machine, and a rollback between two shipped releases: shipped releases carry the v0.13.0 stub until the next MuseDesktop release ships the v0.14.0 stub.
+
 ## 2026-12-09 — CI proves the silent update loop
 
 - **The gap.** Two fixes stood on paper only: the installer closes a running copy before it installs (`close_running`, CrimsonInstall v0.13.0), and the updater starts the installer with `--install --silent --launch`. No run had proven the loop end to end.
