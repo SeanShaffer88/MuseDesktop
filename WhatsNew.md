@@ -2,6 +2,12 @@
 
 The release notes MuseDesktop shows on the first launch of a new version (S9 #82). This file is generated from CHANGELOG.md's current-version section at release time (see RELEASE_CHECKLIST.md) — do not edit it by hand; a test pins it to the changelog so the two can't drift.
 
+## [2.6.4] - 2026-12-08
+
+### Added
+
+- **A sound plays when an approval card pops up.** A new setting turns the sound on or off. The setting is on by default. The app ships four sounds: Bell, Chime, Ding, and TwoTone. Pick a sound in Settings. A preview plays the pick. The sound plays one time for each new approval card.
+
 ## [2.6.3] - 2026-12-08
 
 ### Added
