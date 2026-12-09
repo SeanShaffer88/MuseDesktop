@@ -287,6 +287,27 @@ public sealed record PortableUpdateOffer(string Version, string DownloadUrl, boo
     }
 }
 
+// ──────────────────── installer launch (update install) ────────────────────
+
+/// <summary>
+/// The arguments the in-app updater starts the downloaded Setup
+/// installer with (v2.6.6). The installer is CrimsonInstall
+/// (packaging/crimsoninstall.json pins it), whose command line is
+/// "--"-style: <c>--install</c> runs the install with no window,
+/// <c>--silent</c> removes every prompt, and <c>--launch</c> reopens
+/// the app when the install finishes. A bare <c>--silent</c> is NOT
+/// an install — with no action named, the installer opens its
+/// window. The NSIS <c>/S</c> this replaced is an unknown argument
+/// to CrimsonInstall, which rejects it and exits at once, so an
+/// in-app update did nothing after the download. The string lives
+/// here so the tests can pin it; the shell passes it verbatim.
+/// </summary>
+public static class UpdateInstallerLaunch
+{
+    /// <summary>The exact argument string for a silent in-app update install.</summary>
+    public const string SilentInstallArguments = "--install --silent --launch";
+}
+
 // ──────────────────────── SHA256SUMS verification (S9 #81) ────────────────────────
 
 /// <summary>
