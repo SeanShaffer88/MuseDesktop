@@ -37,6 +37,14 @@ jobs:
       - name: Publish (win-x64, self-contained)
         run: dotnet publish src/MuseDesktop/MuseDesktop.csproj -c Release -r win-x64 --self-contained true -o publish/win-x64
 
+      # The PE hardening flags are not visible in source, so CI reads
+      # them off the published exe itself: the check reports ASLR, DEP,
+      # high-entropy VA and CFG in every run, and fails the job if an
+      # asserted flag is lost.
+      - name: PE hardening check
+        shell: pwsh
+        run: pwsh -File scripts/Test-PeHardening.ps1 -Path publish/win-x64/MuseDesktop.exe
+
       - name: Stage release folder
         shell: pwsh
         run: |

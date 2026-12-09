@@ -1,5 +1,12 @@
 # Decisions
 
+## 2026-12-09 — CI reads the published exe's PE hardening flags
+
+- **The gap.** The PE hardening flags (ASLR, DEP, high-entropy VA, CFG) are not visible in source: no setting in the project files or the workflows names them. What the shipped binary carries is a property of the built file, so a check must read the built file itself.
+- **The check.** `scripts/Test-PeHardening.ps1` reads the PE header of the published exe (`publish/win-x64/MuseDesktop.exe`) and prints its DllCharacteristics flags to the job log and the step summary. A CI step runs it right after the publish step. The script follows the shape Snipit proved in its PR #86.
+- **The measured state.** All four flags stand on: HIGH_ENTROPY_VA, DYNAMIC_BASE (ASLR), NX_COMPAT (DEP), GUARD_CF (CFG) — DllCharacteristics 0xC160. The first measure came from the shipped v2.6.7 exe itself, taken from the hash-verified portable package; the CI step confirms the state on every run. The script asserts exactly those four. A drop in any one fails the job.
+- **No project-file change.** No csproj or linker setting in this repo controls these flags; they come from the .NET publish output. The check guards the output, not a setting.
+
 ## 2026-12-09 — Settings search finds rows, not only sections
 
 - **The ask (SEAN, 2026-12-09).** Add search to the Settings window: a box at the top, typing filters the settings, an empty box shows everything.
