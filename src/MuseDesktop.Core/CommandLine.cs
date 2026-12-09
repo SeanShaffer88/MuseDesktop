@@ -31,6 +31,9 @@ public sealed class CommandLineOptions
     /// <summary>CI mode: run ONE update check headless, download the offered installer, and verify its SHA-256 against the release's SHA256SUMS.txt — then exit BEFORE any install. The installed path of <see cref="UpdateCheckTest"/>: a check alone stops at "available", but the download and the verify are steps that must hold on their own before a user's Install click can be trusted with them. The log lines name the installer file and the verify result so a CI proof can read each step back. Never a launch intent.</summary>
     public bool UpdateDownloadTest { get; init; }
 
+    /// <summary>CI mode: run the first-run path headless — no window, no wizard. The wizard is a modal window a headless run can neither show nor click, so this mode runs the shell's own trigger decision and, on an open profile, the same completion code the wizard's exit runs (flag, autostart sync, save), with one run.log line per step so a CI proof can read the path back. Never a launch intent.</summary>
+    public bool FirstRunTest { get; init; }
+
     /// <summary>Open the Settings window once the main window is up (S4 #33 — the taskbar Jump List's Settings task uses this).</summary>
     public bool OpenSettings { get; init; }
 
@@ -77,6 +80,7 @@ public static class CommandLine
         var crashTest = false;
         var updateCheckTest = false;
         var updateDownloadTest = false;
+        var firstRunTest = false;
         var openSettings = false;
         var safeMode = false;
         var openHome = false;
@@ -113,6 +117,10 @@ public static class CommandLine
             else if (arg.Equals("--update-download-test", StringComparison.OrdinalIgnoreCase))
             {
                 updateDownloadTest = true;
+            }
+            else if (arg.Equals("--first-run-test", StringComparison.OrdinalIgnoreCase))
+            {
+                firstRunTest = true;
             }
             else if (arg.Equals("--settings", StringComparison.OrdinalIgnoreCase))
             {
@@ -185,6 +193,7 @@ public static class CommandLine
             CrashTest = crashTest,
             UpdateCheckTest = updateCheckTest,
             UpdateDownloadTest = updateDownloadTest,
+            FirstRunTest = firstRunTest,
             OpenSettings = openSettings,
             SafeMode = safeMode,
             ProfileId = profileId,

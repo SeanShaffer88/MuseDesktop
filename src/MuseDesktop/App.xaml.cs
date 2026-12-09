@@ -40,7 +40,7 @@ public partial class App : System.Windows.Application
         }
 
         // The command-line surface (S3 #23, S4 #33; completed by
-        // S11 #100): --background, --smoke-test, --crash-test, --update-check-test, --update-download-test, --profile <id>,
+        // S11 #100): --background, --smoke-test, --crash-test, --update-check-test, --update-download-test, --first-run-test, --profile <id>,
         // --settings, --home, --downloads, --dictate, --safe-mode and
         // musedesktop:// links; anything unknown is tolerated, never
         // fatal.
@@ -132,6 +132,18 @@ public partial class App : System.Windows.Application
         if (options.UpdateDownloadTest)
         {
             RunUpdateDownloadTest();
+            return;
+        }
+
+        // First-run test mode (used by CI): run the first-run path
+        // headless — no window, no wizard — and exit. The wizard is
+        // a modal window a headless run can neither show nor click,
+        // and the real launch reads the trigger only after the main
+        // window stands; this mode runs the same trigger decision
+        // and the same completion code on a straight line.
+        if (options.FirstRunTest)
+        {
+            RunFirstRunTest();
             return;
         }
 
@@ -623,11 +635,79 @@ public partial class App : System.Windows.Application
             Settings.DownloadsFolder = target.DownloadsFolder;
             Settings.CheckForUpdates = target.CheckForUpdates;
         }
+        CompleteFirstRun();
+        Log.Info(saved ? "First-run setup wizard completed" : "First-run setup wizard skipped");
+    }
+
+    /// <summary>
+    /// The first-run completion: the acts every exit from the wizard
+    /// runs, and the only acts the headless first-run test mode
+    /// performs. Record the flag on the live settings, sync autostart
+    /// to the (possibly just-adopted) choice, and persist. A save
+    /// failure is a warning, never a startup failure — the wizard
+    /// must not nag twice, and the flag rides the next save.
+    /// </summary>
+    private void CompleteFirstRun()
+    {
         Settings.FirstRunCompleted = true;
         Autostart.Sync(Settings.StartWithWindows);
         try { SettingsStore.Save(AppPaths.SettingsPath, Settings); }
         catch (Exception ex) { Log.Warn($"Saving settings after the first-run wizard failed: {ex.Message}"); }
-        Log.Info(saved ? "First-run setup wizard completed" : "First-run setup wizard skipped");
+    }
+
+    /// <summary>
+    /// The headless first run behind --first-run-test: the real
+    /// startup's trigger decision and completion, without the window
+    /// or the wizard. The mode loads settings exactly as startup
+    /// does — the pre-v0.9.0 upgrade guard and the schema stamp
+    /// included — then reads the same trigger (!FirstRunCompleted).
+    /// One run.log line per step, so a CI proof can read the path
+    /// back from the log alone: an open profile logs that the path
+    /// fires, runs CompleteFirstRun (the code the wizard's exit
+    /// runs), and reads the saved file back; a completed profile
+    /// logs that the path does not fire.
+    /// Exit 0 = a definite end state (completed now, or already
+    /// completed). Exit 1 = the completion did not stand on disk —
+    /// the read-back line names what stands instead.
+    /// </summary>
+    private void RunFirstRunTest()
+    {
+        var settingsFileExisted = File.Exists(AppPaths.SettingsPath);
+        Settings = SettingsStore.Load(AppPaths.SettingsPath);
+        // The same two acts the real launch performs before it reads
+        // the trigger (see OnStartup): a pre-v0.9.0 file belongs to
+        // an upgrader, not a first run; the schema stamp is the
+        // backstop for the migration chain's in-memory lift.
+        if (settingsFileExisted && Settings.SchemaVersion < 2 && !Settings.FirstRunCompleted)
+            Settings.FirstRunCompleted = true;
+        Settings.SchemaVersion = Math.Max(Settings.SchemaVersion, 2);
+
+        if (Settings.FirstRunCompleted)
+        {
+            Log.Info("First-run test: firstRunCompleted stands true — the first-run path does not fire.");
+            Shutdown(0);
+            return;
+        }
+
+        Log.Info(settingsFileExisted
+            ? "First-run test: the settings file stands with firstRunCompleted false — the first-run path fires."
+            : "First-run test: no settings file stands — the first-run path fires.");
+        CompleteFirstRun();
+
+        // Read the saved file back: the completion counts only if
+        // the flag and the current schema stand on disk.
+        var saved = SettingsStore.Load(AppPaths.SettingsPath);
+        if (File.Exists(AppPaths.SettingsPath) && saved.FirstRunCompleted
+            && saved.SchemaVersion == SettingsStore.CurrentSchemaVersion)
+        {
+            Log.Info($"First-run test: completion stands on disk — the settings file reads schema {saved.SchemaVersion} with firstRunCompleted true.");
+            Shutdown(0);
+        }
+        else
+        {
+            Log.Warn($"First-run test: the completion did not stand on disk (file exists: {File.Exists(AppPaths.SettingsPath)}, schema {saved.SchemaVersion}, firstRunCompleted {saved.FirstRunCompleted}).");
+            Shutdown(1);
+        }
     }
 
     /// <summary>
