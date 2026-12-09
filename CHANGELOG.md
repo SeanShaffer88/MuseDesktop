@@ -4,6 +4,20 @@ All notable changes to MuseDesktop. Format follows Keep a Changelog; versions us
 
 Versions 0.6.0–0.14.0 below were internal development builds of the 100-enhancement program; they were never published as releases. Everything in them shipped together as **1.0.0** (2026-10-24).
 
+## [2.6.3] - 2026-12-08
+
+### Added
+
+- **A tool reads the launch records back.** A new tool reads the launch records in run.log. The tool sums up the launches. It prints the summary block for the performance baseline doc. The doc still shows no numbers. The first real run on Windows fills the block.
+
+### Changed
+
+- **Two more code files live in small files now.** The Downloads window code and the tray code each live in a set of small files. Each file holds one area. The change moves code only. The app acts the same as before.
+
+### Fixed
+
+- **The startup smoke test cannot stall now.** The test no longer opens modal dialogs. The test runs its checks in a direct line. A busy test machine with no real display cannot hold the test open.
+
 ## [2.6.2] - 2026-12-08
 
 ### Added
