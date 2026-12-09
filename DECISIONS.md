@@ -1,11 +1,5 @@
 # Decisions
 
-## 2026-12-08 — Baseline tooling reads run.log; numbers wait for a real run
-
-- **The gap.** PR #68 made the app write one launch measurement line per launch to run.log. Nothing read the lines back, so `docs/PERFORMANCE_BASELINE.md` could only be filled by hand.
-- **The tooling.** Core gains a pure parser (`LaunchMeasurementLog`), a summary (`LaunchBaselineSummary`: launch count plus min, median, and max for startup time, working set, and private memory), and a markdown renderer (`LaunchBaselineMarkdown`). The parser skips bad lines and never throws. A small console tool at `tools/BaselineTool` prints the summary block for a run.log path. It writes the block into the baseline doc only with an explicit `--doc` flag. The tool stays out of `MuseDesktop.sln`: it is dev tooling, not shipped product, and the release build never sees it.
-- **No invented numbers.** No real Windows run.log exists in the build environment, so the doc's summary block still says "Not measured". The first real run fills it with the steps the doc now records.
-
 ## 2026-12-08 — DownloadsWindow.xaml.cs and TrayController.cs split into partial-class files (no behavior change)
 
 - The 927-line `DownloadsWindow.xaml.cs` is split into 5 `DownloadsWindow.*.cs` partial-class files by area (History, Active, NotesVerify, SortArchive, Batch). The 916-line `TrayController.cs` is split into 4 `TrayController.*.cs` partial-class files by area (Menu, Notifications, Icon, Suspend). The moves are mechanical only: no member was edited, renamed, reordered within itself, or re-signed. All field declarations stayed in the main files with the constructors, so field initialization order is unchanged. The nested `Row` and `ActiveRow` types stayed in `DownloadsWindow.xaml.cs`, whole.
@@ -70,6 +64,12 @@
 - **Portable copies check and prompt, but never run the Setup installer (SEAN's direction, 2026-12-07).** The check itself lives in the app's portable mode — the PortableApps.com Launcher is a generic launcher and cannot check versions. Portable copies run the ordinary update check at launch (same frequency/snooze/channel rules), but the outcome is notify-only: a prompt offers to open the newer release's `.paf.exe` asset download in the browser (the release page for releases that predate the package), and running that installer over the portable folder — Data preserved — is the update. The Setup installer is never selected, downloaded, or run for a portable copy (Core `PortableUpdatePolicy.SetupInstallerAllowed` + `PortableUpdateOffer` own the rules), the update window is never opened there, and the Diagnostics rollback offer stays hidden. Declining the prompt snoozes the reminder until tomorrow via the existing snooze setting. Host registry state stays what it was for portable copies: the `musedesktop://` registration and Start-with-Windows are user toggles the app itself writes and removes (Settings), never set by the package.
 - **Build route:** `packaging/build-paf.ps1` — CrimsonInstall `paf-tree` over `packaging/installer.toml`'s `[paf]` section, completed with the marker + `installer.ini`, then built by the official PortableApps.com Installer. Both tools are pinned by size + SHA-256 in `packaging/crimsoninstall.json` (CrimsonInstall v0.7.1, the same stub the Setup build uses; PortableApps.com Installer 3.9.26). CI builds the package on every change; the release workflow builds it in place of the zip and verifies the three-asset set. This follows the Sift and ListPad precedent.
 - **Verification:** the Core rules are pinned by tests and the package build is proven by CI. **Unverified** until a real Windows run: installing the package, an upgrade keeping `Data`, the PortableApps Platform round-trip, and the no-residue check (run the portable copy, exit, and diff `HKCU` and `%APPDATA%`/`%LOCALAPPDATA%` before vs after).
+
+## 2026-12-08 — Baseline tooling reads run.log; numbers wait for a real run
+
+- **The gap.** PR #68 made the app write one launch measurement line per launch to run.log. Nothing read the lines back, so `docs/PERFORMANCE_BASELINE.md` could only be filled by hand.
+- **The tooling.** Core gains a pure parser (`LaunchMeasurementLog`), a summary (`LaunchBaselineSummary`: launch count plus min, median, and max for startup time, working set, and private memory), and a markdown renderer (`LaunchBaselineMarkdown`). The parser skips bad lines and never throws. A small console tool at `tools/BaselineTool` prints the summary block for a run.log path. It writes the block into the baseline doc only with an explicit `--doc` flag. The tool stays out of `MuseDesktop.sln`: it is dev tooling, not shipped product, and the release build never sees it.
+- **No invented numbers.** No real Windows run.log exists in the build environment, so the doc's summary block still says "Not measured". The first real run fills it with the steps the doc now records.
 
 ## 2026-12-01 — Setup packager switches from NSIS to CrimsonInstall
 
