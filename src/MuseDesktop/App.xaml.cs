@@ -624,6 +624,23 @@ public partial class App : System.Windows.Application
     private async void RunSmokeTest()
     {
         Settings = SettingsStore.Load(AppPaths.SettingsPath);
+
+        // One overall deadline for the whole run. The per-phase caps
+        // can add up past the workflow step cap. The dialog phase has
+        // no cap at all. The timer runs on a pool thread, so it fires
+        // even when the UI thread is the stuck part. The handler
+        // writes the phase name to run.log first, so a stall names
+        // its phase before the run ends.
+        var deadline = new SmokeDeadline();
+        using var deadlineTimer = new System.Threading.Timer(
+            _ => OnSmokeDeadlineReached(deadline), null,
+            SmokeDeadline.Limit, Timeout.InfiniteTimeSpan);
+        void Finish(int exitCode)
+        {
+            deadline.Finish();
+            Shutdown(exitCode);
+        }
+
         MainWindow window;
         try
         {
@@ -632,43 +649,59 @@ public partial class App : System.Windows.Application
         catch (Exception ex)
         {
             Log.Error($"SMOKE-TEST FAILED (window construction): {ex}");
-            Shutdown(1);
+            Finish(1);
             return;
         }
 
         Log.Info("SMOKE-TEST: main window constructed");
         try
         {
+            deadline.EnterPhase(SmokePhases.WebViewWait);
             window.Show();
             var ready = await window.WaitForWebViewReadyAsync(TimeSpan.FromSeconds(45));
             if (ready)
             {
+                deadline.EnterPhase(SmokePhases.DualChecks);
                 if (!await window.SmokeDualModeAsync(TimeSpan.FromSeconds(45)))
                 {
                     Log.Error("SMOKE-TEST FAILED: Dual controls or WebView2 initialization");
-                    Shutdown(1);
+                    Finish(1);
                     return;
                 }
                 Log.Info("SMOKE-TEST OK: main and Dual WebView2 initialized; live pane moves and native privacy cover checked");
+                deadline.EnterPhase(SmokePhases.PromptAndAttachmentDialogs);
                 SmokePromptAndAttachmentOptions(window);
                 window.Close();
-                Shutdown(0);
+                Finish(0);
             }
             else
             {
                 Log.Error("SMOKE-TEST FAILED: WebView2 did not initialize within 45s");
-                Shutdown(1);
+                Finish(1);
             }
         }
         catch (Exception ex)
         {
             Log.Error($"SMOKE-TEST FAILED: {ex}");
-            Shutdown(1);
+            Finish(1);
         }
+    }
+
+    private void OnSmokeDeadlineReached(SmokeDeadline deadline)
+    {
+        // This runs on the timer thread, not the UI thread. The log
+        // write is safe here: DiagnosticLog locks on write. The phase
+        // name lands in run.log even when the UI thread never runs
+        // again. Shutdown belongs on the UI thread, so it is posted.
+        if (deadline.IsFinished || !deadline.Expired)
+            return;
+        Log.Error($"SMOKE-TEST FAILED: overall deadline of {SmokeDeadline.LimitSeconds} seconds reached in phase '{deadline.Phase}'");
+        Dispatcher.BeginInvoke(new Action(() => Shutdown(1)));
     }
 
     private void SmokePromptAndAttachmentOptions(MainWindow owner)
     {
+        Log.Info("SMOKE-TEST: prompt and attachment options");
         var working = Settings.Clone();
         working.SettingsLastSection = SettingsSearch.ProfilesId;
         var approvalProfile = working.Profiles.First(p => p.Id == working.ActiveProfileId);
