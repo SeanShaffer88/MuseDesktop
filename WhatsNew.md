@@ -2,6 +2,12 @@
 
 The release notes MuseDesktop shows on the first launch of a new version (S9 #82). This file is generated from CHANGELOG.md's current-version section at release time (see RELEASE_CHECKLIST.md) — do not edit it by hand; a test pins it to the changelog so the two can't drift.
 
+## [2.6.7] - 2026-12-09
+
+### Changed
+
+- **The Settings search finds a setting by its own text now.** The search reads the text of each setting row. The text stands in the window language. A section with one match hides its other rows. The search box has an accessible name now.
+
 ## [2.6.6] - 2026-12-08
 
 ### Fixed

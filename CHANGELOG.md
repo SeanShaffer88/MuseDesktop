@@ -4,6 +4,12 @@ All notable changes to MuseDesktop. Format follows Keep a Changelog; versions us
 
 Versions 0.6.0–0.14.0 below were internal development builds of the 100-enhancement program; they were never published as releases. Everything in them shipped together as **1.0.0** (2026-10-24).
 
+## [2.6.7] - 2026-12-09
+
+### Changed
+
+- **The Settings search finds a setting by its own text now.** The search reads the text of each setting row. The text stands in the window language. A section with one match hides its other rows. The search box has an accessible name now.
+
 ## [2.6.6] - 2026-12-08
 
 ### Fixed
