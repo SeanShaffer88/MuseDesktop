@@ -240,6 +240,9 @@ public sealed class AppSettings
     /// <summary>Beep (and flash the taskbar button) when the page shows an approval card while this window isn't the active one (R7C). On by default — the feature exists because SEAN asked to hear it. The watcher is observe-only: it can never answer the card.</summary>
     public bool ApprovalBeepEnabled { get; set; } = true;
 
+    /// <summary>Which included sound the approval beep plays (SEAN, 2026-12-08): a name from <see cref="ApprovalSounds"/>, default Bell. Sanitized to a listed name — an unknown stored value resolves to the default, so the beep can never point at a file the app did not ship.</summary>
+    public string ApprovalSoundName { get; set; } = ApprovalSounds.DefaultName;
+
     /// <summary>Show a Windows toast notification when the page shows an approval card and the approval policy fires an alert (R8, via the vendored NotifyKit). The toast rides the same policy verdict as the beep — either channel can be on without the other. On by default. Display-only like the beep: the watcher is observe-only and a toast can never answer the card.</summary>
     public bool ApprovalToastEnabled { get; set; } = true;
 
@@ -549,6 +552,7 @@ public sealed class AppSettings
         if (UiLanguage is not null && !LanguageCatalog.IsPlausibleCode(UiLanguage))
             UiLanguage = null;
         AnnouncementKindEnabled = AnnouncementSwitches.Sanitize(AnnouncementKindEnabled);
+        ApprovalSoundName = ApprovalSounds.Sanitize(ApprovalSoundName);
         ShellTextSpacingScale = ShellTextSpacing.Sanitize(ShellTextSpacingScale);
         // R7F (v1.8.8): passwords are never saved in the app — a
         // stored true from a version that still offered the toggle

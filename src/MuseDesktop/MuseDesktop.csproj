@@ -84,6 +84,14 @@
     <Content Include="Native\notify_kit.dll" Link="notify_kit.dll" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Approval sounds (2026-12-08): the four included alert sounds
+         ship in a Sounds folder beside the exe; the approval beep
+         plays the one the user picked. The files are synthesized by
+         tools/generate-approval-sounds.py — no downloaded assets. -->
+    <Content Include="Sounds\*.wav" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <Target Name="ValidateSupportedArchitecture" BeforeTargets="PrepareForBuild">
     <Error Condition="'$(RuntimeIdentifier)' != 'win-x64' Or '$(PlatformTarget)' != 'x64'"
            Text="MuseDesktop supports Windows 11 x64 only. Use RuntimeIdentifier=win-x64 and PlatformTarget=x64." />

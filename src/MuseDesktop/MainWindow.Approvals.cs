@@ -122,11 +122,10 @@ public partial class MainWindow : Window
             _approvalToastNotifier.Show();
     }
 
-    /// <summary>The alert itself (R7C): the system exclamation sound, then the taskbar flash.</summary>
+    /// <summary>The alert itself (R7C): the included approval sound the user picked (2026-12-08), then the taskbar flash. A missing or bad sound file logs one line and stays silent — the flash still fires, and the alert never takes the app down.</summary>
     private void SoundApprovalAlert()
     {
-        try { System.Media.SystemSounds.Exclamation.Play(); }
-        catch (Exception ex) { _log.Warn($"Approval beep failed: {ex.Message}"); }
+        ApprovalSoundPlayer.Play(_settings.ApprovalSoundName, message => _log.Warn(message));
         FlashTaskbarButton();
     }
 

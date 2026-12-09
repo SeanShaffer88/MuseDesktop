@@ -235,6 +235,10 @@ public partial class SettingsWindow : Window
         // would be settings-file-only precision theatre.
         foreach (var option in SuspendTimeoutChoices)
             SuspendTimeoutCombo.Items.Add(Strings.Get(option.Label));
+        // Approval sound choices (2026-12-08): Core's included
+        // sounds, in list order, parallel to ApprovalSoundCombo's items.
+        foreach (var sound in ApprovalSounds.All)
+            ApprovalSoundCombo.Items.Add(Strings.Get(sound.LabelKey));
         // S9 (#83/#88): update frequency + channel choices.
         foreach (var option in UpdateFrequencyChoices)
             UpdateFrequencyCombo.Items.Add(Strings.Get(option.Label));
@@ -308,6 +312,7 @@ public partial class SettingsWindow : Window
         TraySingleClickCheck.IsChecked = _working.TraySingleClickRestore;
         FlashOnAttentionCheck.IsChecked = _working.FlashTaskbarOnAttention;
         ApprovalBeepCheck.IsChecked = _working.ApprovalBeepEnabled;
+        ApprovalSoundCombo.SelectedIndex = ApprovalSounds.IndexOfName(_working.ApprovalSoundName);
         ApprovalToastCheck.IsChecked = _working.ApprovalToastEnabled;
         QuietHoursCheck.IsChecked = _working.QuietHoursEnabled;
         QuietStartCombo.SelectedIndex = Math.Clamp(_working.QuietHoursStartMinutes / 60, 0, 23);
@@ -438,6 +443,16 @@ public partial class SettingsWindow : Window
         // from the design value every time, so it never compounds.
         RailColumn.Width = new GridLength(208 * _working.ShellFontScale);
     }
+    /// <summary>Play the sound the picker currently shows (2026-12-08), so the choice can be heard before OK saves it. A missing or bad file logs one line and stays silent, exactly like the alert itself.</summary>
+    private void OnApprovalSoundPreviewClick(object sender, RoutedEventArgs e)
+    {
+        var index = ApprovalSoundCombo.SelectedIndex;
+        var name = index >= 0 && index < ApprovalSounds.All.Count
+            ? ApprovalSounds.All[index].Name
+            : _working.ApprovalSoundName;
+        ApprovalSoundPlayer.Play(name, message => _log.Warn(message));
+    }
+
     /// <summary>Read the plain controls back into the working settings (OK and Export share this).</summary>
     private void HarvestControls()
     {
@@ -450,6 +465,8 @@ public partial class SettingsWindow : Window
         _working.TraySingleClickRestore = TraySingleClickCheck.IsChecked == true;
         _working.FlashTaskbarOnAttention = FlashOnAttentionCheck.IsChecked == true;
         _working.ApprovalBeepEnabled = ApprovalBeepCheck.IsChecked == true;
+        if (ApprovalSoundCombo.SelectedIndex >= 0 && ApprovalSoundCombo.SelectedIndex < ApprovalSounds.All.Count)
+            _working.ApprovalSoundName = ApprovalSounds.All[ApprovalSoundCombo.SelectedIndex].Name;
         _working.ApprovalToastEnabled = ApprovalToastCheck.IsChecked == true;
         _working.QuietHoursEnabled = QuietHoursCheck.IsChecked == true;
         if (QuietStartCombo.SelectedIndex >= 0)

@@ -83,6 +83,7 @@ public partial class MainWindow : Window
         _settings.TraySingleClickRestore = clone.TraySingleClickRestore;
         _settings.FlashTaskbarOnAttention = clone.FlashTaskbarOnAttention;
         _settings.ApprovalBeepEnabled = clone.ApprovalBeepEnabled;
+        _settings.ApprovalSoundName = clone.ApprovalSoundName;
         _settings.ApprovalToastEnabled = clone.ApprovalToastEnabled;
         _settings.QuietHoursEnabled = clone.QuietHoursEnabled;
         _settings.QuietHoursStartMinutes = clone.QuietHoursStartMinutes;
