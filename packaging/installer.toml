@@ -26,6 +26,14 @@ min_windows_build = 22000
 # The publish folder is tens of MB of .NET assemblies; deflate keeps
 # the Setup.exe close to the old NSIS/LZMA size.
 compression = "deflate"
+# Close a running copy before the install writes files (CrimsonInstall
+# v0.10.0+). The installer finds processes whose exe lives in the
+# install folder. The window asks first. It posts WM_CLOSE, waits up
+# to 5 seconds, then ends the process. If a copy stays running, the
+# install stops and changes nothing. This key is top-level on purpose:
+# a key below the [paf] section would belong to that section, and
+# paf-tree rejects unknown [paf] keys.
+close_running = true
 
 # The PortableApps.com form of the same payload, for `crimsoninstall
 # paf-tree` (packaging/build-paf.ps1). The tree it makes is built into
