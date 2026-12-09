@@ -434,6 +434,7 @@ public partial class SettingsWindow
         target.TraySingleClickRestore = source.TraySingleClickRestore;
         target.FlashTaskbarOnAttention = source.FlashTaskbarOnAttention;
         target.ApprovalBeepEnabled = source.ApprovalBeepEnabled;
+        target.ApprovalSoundName = source.ApprovalSoundName;
         target.ApprovalToastEnabled = source.ApprovalToastEnabled;
         target.QuietHoursEnabled = source.QuietHoursEnabled;
         target.QuietHoursStartMinutes = source.QuietHoursStartMinutes;

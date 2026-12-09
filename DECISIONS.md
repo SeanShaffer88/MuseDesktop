@@ -1,5 +1,15 @@
 # Decisions
 
+## 2026-12-08 — The approval alert plays a sound the user picks
+
+- **The ask (SEAN, 2026-12-08).** The approval alert gains a sound choice: when an Approval card pops up, the app plays a chime, bell, or other sound from a list of sounds included with the app. The option is on by default.
+- **The on/off switch already exists.** `ApprovalBeepEnabled` (R7C) is on by default and stays the switch. This change adds the choice of WHAT plays: a new `ApprovalSoundName` setting, default Bell, stored with the other settings and sanitized on load.
+- **The list lives in Core.** `ApprovalSounds` holds the four included sounds — Bell, Chime, Ding, TwoTone — each with its file name and its display-name catalog key. An unknown stored name resolves to the default. A bad value can never silence the alert or point playback at a file the app did not ship.
+- **The sounds are made, not taken.** The four WAV files are synthesized by `tools/generate-approval-sounds.py` (Python standard library only: sine partials with decay). No downloads, no third-party audio. The files ship in a `Sounds` folder beside the exe and are pinned by tests (present, real RIFF/WAVE data).
+- **One player serves both call sites.** The shell's `ApprovalSoundPlayer` wraps one shared `SoundPlayer`. The alert path and the Settings preview both call it. The file loads synchronously, so a missing or corrupt file fails at the call: one run.log line through the scrubber, silence, and the taskbar flash still fires. The alert never takes the app down.
+- **Once per card, still.** Playback hangs off the same policy verdict as before (`ApprovalAttentionPolicy` judges an appearance once per card), so the sound fires once when a new card surfaces and on the 20-second reminders — never once per poll tick. The fixed system exclamation sound is gone; the R7C source pin names the player call now.
+- **Settings UI.** The Tray & notifications card gains a sound picker and a Preview button under the beep checkbox. The picker shows the localized sound names; Preview plays the picked sound before OK saves it. Tab order values from the beep checkbox on shift by two to make room; the two pre-existing duplicate tab values shift unchanged.
+
 ## 2026-12-08 — DownloadsWindow.xaml.cs and TrayController.cs split into partial-class files (no behavior change)
 
 - The 927-line `DownloadsWindow.xaml.cs` is split into 5 `DownloadsWindow.*.cs` partial-class files by area (History, Active, NotesVerify, SortArchive, Batch). The 916-line `TrayController.cs` is split into 4 `TrayController.*.cs` partial-class files by area (Menu, Notifications, Icon, Suspend). The moves are mechanical only: no member was edited, renamed, reordered within itself, or re-signed. All field declarations stayed in the main files with the constructors, so field initialization order is unchanged. The nested `Row` and `ActiveRow` types stayed in `DownloadsWindow.xaml.cs`, whole.

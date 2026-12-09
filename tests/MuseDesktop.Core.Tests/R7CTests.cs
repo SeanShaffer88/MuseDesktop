@@ -417,7 +417,7 @@ public class ApprovalBeepWiringTests
         Assert.Contains("PageBridgeKind.ApprovalAppeared", main);
         Assert.Contains("PageBridgeKind.ApprovalGone", main);
         Assert.Contains("_settings.ApprovalBeepEnabled", main);
-        Assert.Contains("SystemSounds.Exclamation", main);
+        Assert.Contains("ApprovalSoundPlayer.Play", main);
     }
 
     [Fact]
