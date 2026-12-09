@@ -40,7 +40,7 @@ public partial class App : System.Windows.Application
         }
 
         // The command-line surface (S3 #23, S4 #33; completed by
-        // S11 #100): --background, --smoke-test, --crash-test, --profile <id>,
+        // S11 #100): --background, --smoke-test, --crash-test, --update-check-test, --profile <id>,
         // --settings, --home, --downloads, --dictate, --safe-mode and
         // musedesktop:// links; anything unknown is tolerated, never
         // fatal.
@@ -105,6 +105,19 @@ public partial class App : System.Windows.Application
         if (options.SmokeTest)
         {
             RunSmokeTest(startupClock);
+            return;
+        }
+
+        // Update-check test mode (used by CI): run ONE update check
+        // headless — no window, no prompt — and exit. The launch
+        // check cannot serve as the proof: it fires from the main
+        // window's Loaded handler as fire-and-forget, and a portable
+        // copy's offer ends in a modal prompt, which a headless run
+        // can neither show nor wait for. This mode runs the same
+        // check and the same Core offer decision on a straight line.
+        if (options.UpdateCheckTest)
+        {
+            RunUpdateCheckTest();
             return;
         }
 
@@ -705,6 +718,52 @@ public partial class App : System.Windows.Application
         {
             Log.Error($"SMOKE-TEST FAILED: {ex}");
             Finish(1);
+        }
+    }
+
+    /// <summary>
+    /// The headless update check behind --update-check-test: one
+    /// check, the outcome written to run.log, then exit. A portable
+    /// copy's offer is Core's PortableUpdateOffer — the decision the
+    /// launch prompt shows — and the log line names the offered
+    /// package file (never a URL, never the Setup installer), so a
+    /// CI proof can read the decision back from the log alone.
+    /// Exit 0 = the check reached a definite answer (an offer, or
+    /// up to date). Exit 1 = the check itself gave no answer
+    /// (offline, rate limit, bad data) — the log lines name which.
+    /// </summary>
+    private async void RunUpdateCheckTest()
+    {
+        Settings = SettingsStore.Load(AppPaths.SettingsPath);
+        var version = typeof(App).Assembly.GetName().Version ?? new Version(0, 0, 0);
+        var outcome = await UpdateService.CheckAsync(version, Settings.UpdateChannel, Log);
+        switch (outcome.Kind)
+        {
+            case UpdateOutcomeKind.Available when AppPaths.IsPortable:
+                var offer = outcome.Release is null ? null : PortableUpdateOffer.Create(outcome.Release);
+                if (offer is null)
+                {
+                    Log.Warn("Update check test: an update is available, but its portable offer could not be built.");
+                    Shutdown(1);
+                    return;
+                }
+                Log.Info(offer.IsPackageDownload
+                    ? $"Update check test: portable update offered — v{offer.Version}, package {UpdateAssets.PortableInstallerAssetName(offer.Version)}"
+                    : $"Update check test: portable update offered — v{offer.Version}, release page (that release carries no portable package)");
+                Shutdown(0);
+                break;
+            case UpdateOutcomeKind.Available:
+                Log.Info($"Update check test: update available — {outcome.Tag}; this copy is installed, so the Setup path stands.");
+                Shutdown(0);
+                break;
+            case UpdateOutcomeKind.UpToDate:
+                Log.Info("Update check test: up to date — no offer.");
+                Shutdown(0);
+                break;
+            default:
+                Log.Warn($"Update check test: the check gave no answer ({outcome.Kind}).");
+                Shutdown(1);
+                break;
         }
     }
 
