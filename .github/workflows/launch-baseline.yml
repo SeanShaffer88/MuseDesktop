@@ -1,0 +1,37 @@
+name: Launch baseline
+
+# Builds the tree, starts the published app headless ten times against
+# one profile, and sums the launch measurement lines in run.log up
+# with tools/BaselineTool. The block goes to the job log and the job
+# summary. The job never fails on the numbers themselves; the driver
+# fails only when a start breaks or writes no measurement line.
+# The driver is scripts/Run-LaunchBaseline.ps1; the launch count
+# lives in that script and nowhere else.
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  baseline:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Publish (win-x64, self-contained)
+        shell: pwsh
+        run: |
+          dotnet publish src/MuseDesktop/MuseDesktop.csproj -c Release -r win-x64 --self-contained true -o publish/win-x64
+          if ($LASTEXITCODE -ne 0) { throw "Publish failed." }
+          Copy-Item README.md, LICENSE, KNOWN_LIMITATIONS.md, RELEASE_CHECKLIST.md publish/win-x64/
+      - name: Run the launch baseline
+        shell: pwsh
+        run: |
+          pwsh -File scripts/Run-LaunchBaseline.ps1 -ExePath publish/win-x64/MuseDesktop.exe
+          if ($LASTEXITCODE -ne 0) { throw "Launch baseline failed." }
