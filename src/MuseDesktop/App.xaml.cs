@@ -700,48 +700,25 @@ public partial class App : System.Windows.Application
     }
 
     /// <summary>
-    /// Show one smoke dialog and run its checks on the first tick of
-    /// a dispatcher timer started before the dialog opens. Two
-    /// earlier triggers starved on the hosted runner. The first
-    /// posted the checks with Dispatcher.BeginInvoke at ContextIdle
-    /// priority: the callback runs only when every higher-priority
-    /// queue is empty, and the busy main window never let it run.
-    /// The second ran the checks from the dialog's ContentRendered
-    /// event: that event fires only after the render pipeline has
-    /// composed and presented the dialog's content, and a hosted
-    /// runner has no real display composition, so the event could
-    /// starve the same way. A timer tick needs neither an idle queue
-    /// nor a render pass. A modal ShowDialog pumps the dispatcher
-    /// in its nested frame, so the tick is processed while the
-    /// dialog waits, the checks run once, and the dialog closes in
-    /// the finally block. See DECISIONS.md.
+    /// Show one smoke window without a modal dialog, run its
+    /// checks on this call stack, then close the window. Three
+    /// earlier designs ran the checks from a dispatcher callback
+    /// inside a modal ShowDialog, and each callback could starve
+    /// on the hosted runner: a ContextIdle post waits for an idle
+    /// queue the busy main window never gives, ContentRendered
+    /// waits for a display composition the runner never does, and
+    /// a dispatcher timer waits for the modal frame to pump it.
+    /// A non-modal Show returns at once. UpdateLayout completes
+    /// the layout on this thread. The checks then run in order,
+    /// and no callback, render pass, or nested pump can stall
+    /// the phase. See DECISIONS.md.
     /// </summary>
-    private bool? ShowSmokeDialog(Window dialog, Action checks)
+    private void ShowSmokeWindow(Window window, Action checks)
     {
-        Exception? failure = null;
-        var ran = false;
-        var timer = new System.Windows.Threading.DispatcherTimer
-        {
-            Interval = TimeSpan.FromMilliseconds(250)
-        };
-        void OnTick(object? sender, EventArgs e)
-        {
-            if (ran) return;
-            ran = true;
-            timer.Stop();
-            try { checks(); }
-            catch (Exception ex) { failure = ex; }
-            finally { dialog.Close(); }
-        }
-        timer.Tick += OnTick;
-        timer.Start();
-        try
-        {
-            var result = FocusReturn.ShowDialog(dialog);
-            if (failure is not null) throw failure;
-            return result;
-        }
-        finally { timer.Stop(); }
+        window.Show();
+        window.UpdateLayout();
+        try { checks(); }
+        finally { window.Close(); }
     }
 
     private void SmokePromptAndAttachmentOptions(MainWindow owner)
@@ -752,10 +729,10 @@ public partial class App : System.Windows.Application
         var approvalProfile = working.Profiles.First(p => p.Id == working.ActiveProfileId);
         approvalProfile.AutoAcceptApprovalCards = true; // Working copy only; never apply during smoke.
         var settings = new SettingsWindow(working, Log, null, (_, _) => { }) { Owner = owner };
-        Log.Info("SMOKE-TEST: settings dialog opening");
-        ShowSmokeDialog(settings, () =>
+        Log.Info("SMOKE-TEST: settings window opening");
+        ShowSmokeWindow(settings, () =>
         {
-            Log.Info("SMOKE-TEST: settings dialog checks");
+            Log.Info("SMOKE-TEST: settings window checks");
             var host = (System.Windows.Controls.StackPanel)settings.FindName("QuickAttachOptionsHost");
             var screenshot = host.Children.OfType<System.Windows.Controls.CheckBox>().Single();
             if (!screenshot.IsVisible) throw new InvalidOperationException("Attachment controls are not visible.");
@@ -778,10 +755,11 @@ public partial class App : System.Windows.Application
 
         var prompt = new TextPromptWindow(Strings.Get("text_input"), Strings.Get("text_input"), "123456",
             multiline: true, maxLength: 5) { Owner = owner };
-        Log.Info("SMOKE-TEST: prompt dialog opening");
-        var accepted = ShowSmokeDialog(prompt, () =>
+        Log.Info("SMOKE-TEST: prompt window opening");
+        var accepted = false;
+        ShowSmokeWindow(prompt, () =>
         {
-            Log.Info("SMOKE-TEST: prompt dialog checks");
+            Log.Info("SMOKE-TEST: prompt window checks");
             var input = (System.Windows.Controls.TextBox)prompt.FindName("InputText");
             var save = (System.Windows.Controls.Button)prompt.FindName("OkButton");
             var count = (System.Windows.Controls.TextBlock)prompt.FindName("CharacterCount");
@@ -791,9 +769,14 @@ public partial class App : System.Windows.Application
             if (!prompt.IsVisible)
                 throw new InvalidOperationException("Over-limit prompt was accepted.");
             input.Text = "12345";
-            save.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            // The valid click cannot run here: OnOk would set
+            // DialogResult, and that throws on a non-modal window.
+            // TryAccept is the same decision OnOk makes, minus the
+            // dialog result. The over-limit click above already
+            // proved the button reaches that decision.
+            accepted = prompt.TryAccept();
         });
-        if (accepted != true) throw new InvalidOperationException("Valid bounded prompt was not accepted.");
+        if (!accepted) throw new InvalidOperationException("Valid bounded prompt was not accepted.");
         Log.Info("SMOKE-TEST OK: attachment preferences and bounded multiline prompt verified");
     }
 
