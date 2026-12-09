@@ -50,8 +50,8 @@ jobs:
         run: |
           # Same packaging path as the release workflow: the pinned
           # CrimsonInstall stub plus packaging/build-setup.ps1.
-          $stub = Join-Path $env:RUNNER_TEMP "CrimsonInstall-v0.13.0-x64-Setup.exe"
-          Invoke-WebRequest "https://github.com/SeanShaffer88/CrimsonInstall/releases/download/v0.13.0/CrimsonInstall-v0.13.0-x64-Setup.exe" -OutFile $stub
+          $stub = Join-Path $env:RUNNER_TEMP "CrimsonInstall-v0.14.0-x64-Setup.exe"
+          Invoke-WebRequest "https://github.com/SeanShaffer88/CrimsonInstall/releases/download/v0.14.0/CrimsonInstall-v0.14.0-x64-Setup.exe" -OutFile $stub
           & packaging/build-setup.ps1 -PayloadDir stage -Version $env:VERSION -StubPath $stub -OutputDir proof -OutputName "new-setup.exe"
           if (-not $?) { throw "Installer build failed." }
       - name: Prove the silent update loop
