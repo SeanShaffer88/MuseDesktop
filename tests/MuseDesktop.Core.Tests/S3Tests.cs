@@ -83,6 +83,14 @@ public class S3Tests
     }
 
     [Fact]
+    public void CommandLine_UpdateDownloadTestFlagIsKnown()
+    {
+        var o = CommandLine.Parse(new[] { "--UPDATE-DOWNLOAD-TEST" });
+        Assert.True(o.UpdateDownloadTest);
+        Assert.Empty(o.Unknown);
+    }
+
+    [Fact]
     public void CommandLine_EmptyArgs()
     {
         var o = CommandLine.Parse(Array.Empty<string>());

@@ -1,0 +1,55 @@
+name: Update download proof
+
+# Proves the front half of an installed update on a hosted Windows
+# runner: install the tree Setup stamped as v2.6.8, then run the
+# installed copy headless (--update-download-test) against the real
+# repo. The current Latest release is v2.6.9, so the check has a
+# newer release to find; the copy must download its installer into
+# the updates folder and verify the hash against the release's
+# SHA256SUMS.txt — and install nothing, so the installed version
+# still reads v2.6.8 at the end. The silent update loop proof
+# (update-loop-proof.yml) covers the back half (close, install,
+# launch) with local installers. The driver script is
+# scripts/Test-UpdateDownload.ps1; this file only builds the old
+# Setup and calls it.
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  update-download:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Publish the app stamped as v2.6.8 (the old copy)
+        shell: pwsh
+        run: |
+          dotnet publish src/MuseDesktop/MuseDesktop.csproj -c Release -r win-x64 --self-contained true -p:Version=2.6.8 -o stage-old
+          if ($LASTEXITCODE -ne 0) { throw "Publish failed." }
+          Copy-Item README.md, LICENSE, KNOWN_LIMITATIONS.md, RELEASE_CHECKLIST.md stage-old/
+      - name: Build the v2.6.8 Setup (the old copy)
+        shell: pwsh
+        run: |
+          # Same packaging path as the release workflow: the pinned
+          # CrimsonInstall stub plus packaging/build-setup.ps1. The
+          # installer stamp matches the publish stamp, so the
+          # installed copy reads 2.6.8 in Apps & Features and in the
+          # exe — the version its update check compares against.
+          New-Item -ItemType Directory -Force proof | Out-Null
+          $stub = Join-Path $env:RUNNER_TEMP "CrimsonInstall-v0.14.0-x64-Setup.exe"
+          Invoke-WebRequest "https://github.com/SeanShaffer88/CrimsonInstall/releases/download/v0.14.0/CrimsonInstall-v0.14.0-x64-Setup.exe" -OutFile $stub
+          & packaging/build-setup.ps1 -PayloadDir stage-old -Version 2.6.8 -StubPath $stub -OutputDir proof -OutputName "old-setup.exe"
+          if (-not $?) { throw "Old Setup build failed." }
+      - name: Prove the update download and verify
+        shell: pwsh
+        run: |
+          pwsh -File scripts/Test-UpdateDownload.ps1 -OldSetupPath proof/old-setup.exe
+          if ($LASTEXITCODE -ne 0) { throw "Update download proof failed." }
