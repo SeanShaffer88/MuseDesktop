@@ -1,5 +1,12 @@
 # Decisions
 
+## 2026-12-09 — Settings gain a migration chain
+
+- **The gap.** The settings schema is 2, but no migration chain stood. A schema 1 file loaded through `Sanitized()` alone, and the shell raised its schema stamp at startup by hand. The next schema change had no seam to ride: each future change would need its own one-off repair mixed into `Sanitized()`, beside the corrupt-value repairs.
+- **What schema 1 → 2 is.** Schema 2 is the v0.9.0 marker. The field the marker guards is `FirstRunCompleted` (the v0.9.0 first-run wizard flag): a pre-v0.9.0 file has no such flag, and an upgrader is not a first run. Every other field both schemas share carries by name through the JSON parse. A field a schema 1 file lacks takes its default. So the 1→2 step does one thing: it marks `FirstRunCompleted` true — the same act the shell performs at startup today — and stamps schema 2.
+- **The seam.** New Core `SettingsMigrations`: an ordered chain of steps, one step per schema lift, keyed by the schema the file carries. `SettingsStore.Load` and `SettingsStore.TryImport` run the chain after the parse and before `Sanitized()`. A schema 2 file passes through untouched. A schema above 2 still refuses in `TryImport`, in plain words; the schema gate from the settings-import entry below stands. A file that fails to parse still follows the load path's preserve-and-defaults route. `Sanitized()` still repairs bad values after the chain runs. The shell's startup stamp stays as a backstop. It is a no-op on the load path now.
+- **The proof.** Core tests pin each rule: a schema 1 file migrates and keeps its shared fields; a schema 2 file loads as it stands (a false `FirstRunCompleted` stays false — a genuine first run or a post-reset state); an above-2 import refuses; a migrated file saves back at schema 2; a corrupt file still yields defaults with the original preserved.
+
 ## 2026-12-09 — The launch baseline rests on ten launches
 
 - **The gap.** The baseline in `docs/PERFORMANCE_BASELINE.md` rested on one launch from one CI smoke run. One sample gives a min, a median, and a max that are all the same number. It cannot show spread, and one slow or fast start becomes the whole record.

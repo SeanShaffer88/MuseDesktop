@@ -805,10 +805,11 @@ public sealed class WindowPlacement
 public static class SettingsStore
 {
     /// <summary>
-    /// The newest settings schema this build can read. The shell
-    /// stamps every settings file it saves with schema 2 (App bumps
-    /// the loaded value at startup: schema 1 files are pre-v0.9.0
-    /// files, repaired by Sanitized like every other load). An import
+    /// The newest settings schema this build can read. Every load
+    /// and import runs the migration chain (<see cref="SettingsMigrations"/>)
+    /// before Sanitized: a schema 1 file (pre-v0.9.0) steps up to
+    /// schema 2, and the next save writes schema 2 — the shell's
+    /// startup stamp is now only a backstop. An import
     /// that names a HIGHER schema was written by a newer build whose
     /// fields this build cannot know — TryImport refuses it in plain
     /// words rather than silently dropping the parts it cannot read.
@@ -829,7 +830,9 @@ public static class SettingsStore
                 return new AppSettings();
             var json = File.ReadAllText(path);
             var settings = JsonSerializer.Deserialize<AppSettings>(json, Options);
-            return (settings ?? new AppSettings()).Sanitized();
+            return settings is null
+                ? new AppSettings()
+                : SettingsMigrations.Migrate(settings).Sanitized();
         }
         catch (Exception)
         {
@@ -853,8 +856,9 @@ public static class SettingsStore
 
     // Settings export / import (v0.4.0): the same JSON the app itself
     // writes, so a backup made by any build loads in any other. Import
-    // goes through Sanitized like every other load — a hand-edited or
-    // damaged file can never produce an invalid settings object.
+    // runs the migration chain, then Sanitized, like every other
+    // load — a hand-edited or damaged file can never produce an
+    // invalid settings object.
 
     /// <summary>Serialize settings for the Settings window's Export button.</summary>
     public static string Export(AppSettings settings) =>
@@ -878,7 +882,7 @@ public static class SettingsStore
                 error = $"That file was written by a newer version of MuseDesktop (settings format {parsed.SchemaVersion}). Update MuseDesktop first, then import it.";
                 return false;
             }
-            settings = parsed.Sanitized();
+            settings = SettingsMigrations.Migrate(parsed).Sanitized();
             // Imports must never silently grant unattended approval authority.
             foreach (var profile in settings.Profiles) profile.AutoAcceptApprovalCards = false;
             return true;
