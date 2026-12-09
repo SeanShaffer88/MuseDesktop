@@ -1,0 +1,42 @@
+name: First run proof
+
+# Proves the first-run path on a hosted Windows runner: publish the
+# tree app, then run it twice headless (--first-run-test) against a
+# fresh, empty app data root (MUSEDESKTOP_HOME, the AppPaths test
+# hook). The first run must fire the first-run path and write its
+# completion — a settings file at schema 2 with firstRunCompleted
+# true; the second run must skip the path. The wizard itself is a
+# modal window a headless run can neither show nor click, so the
+# mode runs the shell's own trigger decision and CompleteFirstRun,
+# the code the wizard's exit runs. The driver script is
+# scripts/Test-FirstRun.ps1; this file only publishes the app and
+# calls it.
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  first-run:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Publish the app
+        shell: pwsh
+        run: |
+          dotnet publish src/MuseDesktop/MuseDesktop.csproj -c Release -r win-x64 --self-contained true -o stage
+          if ($LASTEXITCODE -ne 0) { throw "Publish failed." }
+          Copy-Item README.md, LICENSE, KNOWN_LIMITATIONS.md, RELEASE_CHECKLIST.md stage/
+      - name: Prove the first-run path
+        shell: pwsh
+        run: |
+          $proofHome = Join-Path $env:RUNNER_TEMP 'firstrun-home'
+          pwsh -File scripts/Test-FirstRun.ps1 -ExePath stage/MuseDesktop.exe -HomeDir $proofHome
+          if ($LASTEXITCODE -ne 0) { throw "First run proof failed." }
