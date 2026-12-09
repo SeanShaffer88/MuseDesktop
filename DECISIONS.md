@@ -1,5 +1,12 @@
 # Decisions
 
+## 2026-12-09 — CI proves the portable upgrade keeps Data
+
+- **The gap.** The PortableApps.com package states its upgrade rule in `App\AppInfo\installer.ini`: App and Other are replaced, Data is preserved. No run had proven the rule.
+- **The proof.** A standalone workflow (`.github/workflows/portable-upgrade-proof.yml`) runs `scripts/Test-PortableUpgrade.ps1`. The PA.c installer does not install silently outside the PortableApps Platform, so the script takes each package by inert extraction (7-Zip) and applies the rule by hand: it writes a marker into the old copy's Data, starts the old copy once headless (`--smoke-test`), lays the tree build over it, and checks four legs — the old payload stands in the package layout, the old copy starts, the marker survives whole, and the app exe on disk is the new build.
+- **The result.** The first run is green: https://github.com/SeanShaffer88/MuseDesktop/actions/runs/48363155030 — extract: PASS, start: PASS, data: PASS, replace: PASS.
+- **What stays Unverified.** The PortableApps Platform round-trip, the host-residue check, and the launch prompt on a real portable install, as recorded in `KNOWN_LIMITATIONS.md`.
+
 ## 2026-12-09 — CI proves the silent update loop
 
 - **The gap.** Two fixes stood on paper only: the installer closes a running copy before it installs (`close_running`, CrimsonInstall v0.13.0), and the updater starts the installer with `--install --silent --launch`. No run had proven the loop end to end.
