@@ -1,5 +1,12 @@
 # Decisions
 
+## 2026-12-09 — CI proves the silent update loop
+
+- **The gap.** Two fixes stood on paper only: the installer closes a running copy before it installs (`close_running`, CrimsonInstall v0.13.0), and the updater starts the installer with `--install --silent --launch`. No run had proven the loop end to end.
+- **The proof.** A standalone workflow (`.github/workflows/update-loop-proof.yml`) runs `scripts/Test-UpdateLoop.ps1`. The script installs the current release, starts the app, and runs a new Setup with the exact updater arguments. It checks three legs: the running copy ends, the new install stands, and the app starts again with a new process id.
+- **The result.** The first run is green: https://github.com/SeanShaffer88/MuseDesktop/actions/runs/48348036598 — close: PASS (the running copy ended during the update install), install: PASS (the new Setup exited 0 and the installed exe stands), launch: PASS (a MuseDesktop process with a new id runs after the install).
+- **What stays Unverified.** A run on a real user machine. The notice, download, and rollback legs stay as recorded in `KNOWN_LIMITATIONS.md`.
+
 ## 2026-12-09 — CI reads the published exe's PE hardening flags
 
 - **The gap.** The PE hardening flags (ASLR, DEP, high-entropy VA, CFG) are not visible in source: no setting in the project files or the workflows names them. What the shipped binary carries is a property of the built file, so a check must read the built file itself.
