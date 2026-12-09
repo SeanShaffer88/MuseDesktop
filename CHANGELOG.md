@@ -4,6 +4,19 @@ All notable changes to MuseDesktop. Format follows Keep a Changelog; versions us
 
 Versions 0.6.0–0.14.0 below were internal development builds of the 100-enhancement program; they were never published as releases. Everything in them shipped together as **1.0.0** (2026-10-24).
 
+## [2.6.9] - 2026-12-09
+
+### Fixed
+
+- **Settings import writes a backup copy first.** The import writes a copy of the current settings before it writes the new settings. A failed backup stops the import.
+- **Settings import refuses a file from a newer app version.** The refusal is a plain message. The current settings stay whole.
+- **The import result names a restart when one applies.** The result line tells the user when a restart is needed.
+
+### Changed
+
+- **CI proves the silent update loop end to end.** The running copy closes. The new Setup installs. The app opens again.
+- **CI proves the crash path.** A forced crash writes the log line. The process ends with a failure code.
+
 ## [2.6.8] - 2026-12-09
 
 ### Changed
