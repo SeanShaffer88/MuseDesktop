@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-12-09 — The CrimsonInstall pin moves to v0.14.0 for the downgrade prompt
+
+- **The gap.** CrimsonInstall v0.13.0 refuses every downgrade. The Diagnostics rollback starts the kept prior installer, and its Install click ran with force off, so a rollback to an older version stopped at the install step.
+- **The fix in the installer.** CrimsonInstall v0.14.0 asks before a downgrade in its window: it names the installed version and the installer version, and the user confirms with "Install older version". The silent path still refuses a downgrade without `--force`.
+- **This change.** The pin in `packaging/crimsoninstall.json` moves from v0.13.0 to v0.14.0, and the workflow steps name the v0.14.0 stub. A rollback now asks once in the installer window. The silent guard stands.
+
 ## 2026-12-09 — CI proves the portable upgrade keeps Data
 
 - **The gap.** The PortableApps.com package states its upgrade rule in `App\AppInfo\installer.ini`: App and Other are replaced, Data is preserved. No run had proven the rule.
