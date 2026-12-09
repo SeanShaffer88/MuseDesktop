@@ -1,0 +1,55 @@
+name: Portable residue proof
+
+# Proves the portable host-residue claim on a hosted Windows runner:
+# build the tree portable package by the release path (so the package
+# holds the real generated PortableApps.com Launcher), stand it by
+# inert extraction, snapshot the watched host spots, run the app once
+# through the package launcher, and diff the watched spots. The driver
+# script is scripts/Test-PortableResidue.ps1; this file only builds
+# the package and calls it.
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  portable-residue:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Read the tree version
+        shell: pwsh
+        run: |
+          [xml]$shell = Get-Content src/MuseDesktop/MuseDesktop.csproj
+          "VERSION=$($shell.Project.PropertyGroup.Version)" >> $env:GITHUB_ENV
+      - name: Publish self-contained app
+        shell: pwsh
+        run: |
+          dotnet publish src/MuseDesktop/MuseDesktop.csproj -c Release -r win-x64 --self-contained true -o stage
+          if ($LASTEXITCODE -ne 0) { throw "Publish failed." }
+          Copy-Item README.md, LICENSE, KNOWN_LIMITATIONS.md, RELEASE_CHECKLIST.md stage/
+      - name: Build the tree portable package
+        shell: pwsh
+        run: |
+          # Same packaging path as the release workflow: the pinned
+          # CrimsonInstall stub plus packaging/build-paf.ps1.
+          New-Item -ItemType Directory -Force proof | Out-Null
+          $stub = Join-Path $env:RUNNER_TEMP "CrimsonInstall-v0.14.0-x64-Setup.exe"
+          Invoke-WebRequest "https://github.com/SeanShaffer88/CrimsonInstall/releases/download/v0.14.0/CrimsonInstall-v0.14.0-x64-Setup.exe" -OutFile $stub
+          & packaging/build-paf.ps1 -PayloadDir stage -Version $env:VERSION -StubPath $stub -OutputDir proof
+          if (-not $?) { throw "Portable package build failed." }
+          $pkg = Get-ChildItem proof -Filter 'MuseDesktopPortable_*.paf.exe' | Select-Object -First 1
+          if (-not $pkg) { throw "The tree portable package did not build." }
+          Move-Item $pkg.FullName (Join-Path proof 'residue-portable.paf.exe')
+      - name: Prove the portable leaves no host residue
+        shell: pwsh
+        run: |
+          pwsh -File scripts/Test-PortableResidue.ps1 -PafPath proof/residue-portable.paf.exe
+          if ($LASTEXITCODE -ne 0) { throw "Portable residue proof failed." }
