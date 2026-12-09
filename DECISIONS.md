@@ -7,6 +7,19 @@
 - **The result.** The first run is green: https://github.com/SeanShaffer88/MuseDesktop/actions/runs/48363155030 — extract: PASS, start: PASS, data: PASS, replace: PASS.
 - **What stays Unverified.** The PortableApps Platform round-trip, the host-residue check, and the launch prompt on a real portable install, as recorded in `KNOWN_LIMITATIONS.md`.
 
+## 2026-12-09 — Group the More menu and adapt ArenaDesktop's Settings style
+
+- Use ArenaDesktop's five intent groups—Navigate, View, Page, Tools and Help—to replace MuseDesktop's long flat menu. Keep Settings at the top level, preserve action handlers and shortcuts, and repin the keyboard order.
+- Bring the Settings window closer to ArenaDesktop's section cards: larger white headings, short accent rules, more card padding, and an 860×820 default window with an 800×600 minimum.
+- Keep the implementation in MuseDesktop; ArenaDesktop is a visual reference only. A real Windows visual and high-contrast check remains pending.
+
+## 2026-12-09 — Add read-only troubleshooting to approval automation
+
+- The user reported that auto-accept had no visible effect and chose to keep the existing guarded page-button flow rather than call an undocumented provider endpoint.
+- Diagnostics adds a probe built from the same card-recognition code with dispatch disabled. It reports only fixed result labels and native safety-gate states; it does not click, return card text, or alter duplicate suppression.
+- Keep the latest automatic scan status in memory for a copied local report. `clicked` means dispatch only, never verified server acceptance.
+- Automated fixtures and Core tests can verify the probe and rules. Live signed-in Muse behavior, secure-desktop transitions, and assistive-technology operation remain unverified until a Windows device test.
+
 ## 2026-12-09 — CI proves the silent update loop
 
 - **The gap.** Two fixes stood on paper only: the installer closes a running copy before it installs (`close_running`, CrimsonInstall v0.13.0), and the updater starts the installer with `--install --silent --launch`. No run had proven the loop end to end.
@@ -23,7 +36,6 @@
 - **The restart note.** `SettingsTransfer.RestartRecommended` names the launch-only changes — a different active profile, a different profile set, a different shell language. When one rides an import, the result line says a restart applies it (`set.import_done_restart`, both catalogs); otherwise the standing line stands.
 - **Secrets: no field is held back.** The settings file holds no passwords, tokens, or keys in plain text. Its only credential material is salted hashes — the app lock's PBKDF2 record and the per-profile PIN records — which ride an export by design (an import onto the user's own new PC keeps their lock), and the window already offers the password-encrypted export for files that leave the PC. A Core test pins that an export carries the lock record as salt and hash only, never the credential.
 - **No new settings, no layout change.** The two buttons stand where they were.
-- **What stays Unverified.** The import flow on a real Windows run (dialogs, the backup landing beside a real settings file, the restart note on screen). CI proves the build and the Core contract.
 
 ## 2026-12-09 — CI reads the published exe's PE hardening flags
 

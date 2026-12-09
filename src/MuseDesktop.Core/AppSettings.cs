@@ -304,8 +304,8 @@ public sealed class AppSettings
     /// <summary>The Settings section last in view (a SettingsSearch section id), so Settings reopens where it was left. Sanitized to a known id or null.</summary>
     public string? SettingsLastSection { get; set; }
 
-    /// <summary>Settings window width in pixels (S5 #48). Sanitized to a sane range; the default matches the window's long-standing width.</summary>
-    public double SettingsWindowWidth { get; set; } = 480;
+    /// <summary>Settings window width in pixels (S5 #48). Sanitized to a sane range; 860px gives the section rail and settings cards room to breathe.</summary>
+    public double SettingsWindowWidth { get; set; } = 860;
 
     /// <summary>Settings window height in pixels (S5 #48); 0 = the window's default height. Sanitized to 0 or a sane range.</summary>
     public double SettingsWindowHeight { get; set; }
@@ -712,7 +712,7 @@ public sealed class AppSettings
             AppLockIterations = 0;
             AppLockWasRepaired = true;
         }
-        SettingsWindowWidth = SettingsWindowWidth is >= 420 and <= 2000 ? SettingsWindowWidth : 480;
+        SettingsWindowWidth = SettingsWindowWidth is >= 420 and <= 2000 ? SettingsWindowWidth : 860;
         SettingsWindowHeight = SettingsWindowHeight == 0 || SettingsWindowHeight is >= 400 and <= 2000
             ? SettingsWindowHeight
             : 0;

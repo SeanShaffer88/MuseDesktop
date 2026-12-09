@@ -21,17 +21,23 @@ public static class ApprovalAutoAccept
         })()
         """;
 
-    public const string Script = """
+    public static string Script => ScriptTemplate.Replace("__MD_DISPATCH__", "true", StringComparison.Ordinal);
+
+    /// <summary>A read-only probe that uses the same card recognition rules without dispatching an action.</summary>
+    public static string DiagnosticScript => ScriptTemplate.Replace("__MD_DISPATCH__", "false", StringComparison.Ordinal);
+
+    private const string ScriptTemplate = """
         (() => {
           try {
+            const dispatch = __MD_DISPATCH__;
             const u = new URL(location.href);
             if (u.origin !== 'https://muse.ai' || u.username || u.password ||
                 !(u.pathname === '/' || /^\/chat\//.test(u.pathname)) ||
                 document.visibilityState !== 'visible') return 'blocked';
             const key = '__mdOneTimeApproval';
-            const s = window[key] || (window[key] = {
-              seen: new WeakSet(), cards: new WeakSet(), handled: new Set(), pending: null, route: u.pathname });
-            if (s.route !== u.pathname) {
+            const s = dispatch ? (window[key] || (window[key] = {
+              seen: new WeakSet(), cards: new WeakSet(), handled: new Set(), pending: null, route: u.pathname })) : null;
+            if (dispatch && s.route !== u.pathname) {
               s.pending = null; // Old DOM actions remain handled even during an SPA route transition.
               s.handled = new Set(); s.route = u.pathname;
             }
@@ -98,10 +104,19 @@ public static class ApprovalAutoAccept
               }
             }
             if (candidates.length !== 1) {
-              s.pending = null;
+              if (dispatch) s.pending = null;
               return candidates.length ? 'ambiguous' : 'none';
             }
             const c = candidates[0];
+            const pointCheck = () => {
+              const r = c.button.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+              const hit = document.elementFromPoint(x, y);
+              return enabled(c.button) && shown(c.card) && c.card.contains(c.button) &&
+                x >= 0 && y >= 0 && x < window.innerWidth && y < window.innerHeight &&
+                (hit === c.button || c.button.contains(hit)) &&
+                document.visibilityState === 'visible';
+            };
+            if (!dispatch) return pointCheck() ? 'candidate' : 'blocked';
             if (s.seen.has(c.button) || s.cards.has(c.card) || s.handled.has(c.id)) {
               s.pending = null; return 'duplicate';
             }
@@ -112,12 +127,7 @@ public static class ApprovalAutoAccept
               return 'pending';
             }
             if (now - s.pending.at < 1500) return 'pending';
-            const r = c.button.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
-            const hit = document.elementFromPoint(x, y);
-            if (!enabled(c.button) || !shown(c.card) || !c.card.contains(c.button) ||
-                x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight ||
-                !(hit === c.button || c.button.contains(hit)) ||
-                document.visibilityState !== 'visible') { s.pending = null; return 'blocked'; }
+            if (!pointCheck()) { s.pending = null; return 'blocked'; }
             s.pending = null;
             s.seen.add(c.button); // Mark BEFORE dispatch; never retry the same DOM action.
             s.cards.add(c.card);

@@ -186,7 +186,8 @@ public partial class MainWindow : Window
             onOpenLog: OpenTodaysLog,
             lastErrorProvider: () => LogReading.LastError(ReadLogText()),
             pageHealthProvider: RunPageHealthCheckAsync,
-            onOpenFieldPass: () => OpenFieldPass(window))
+            onOpenFieldPass: () => OpenFieldPass(window),
+            approvalAutoAcceptProvider: () => ApprovalAutoAcceptController.RunDiagnosticsAsync(Browser))
         { Owner = this };
         ThemeManager.ApplyTitleBar(window);
         ShellTextScaling.Apply(window, _settings.ShellFontScale);

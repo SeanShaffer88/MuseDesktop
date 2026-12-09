@@ -3,22 +3,31 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:MuseDesktop"
         Title="{local:Loc musedesktop_settings}"
-        Width="780" Height="680" MinWidth="660" MinHeight="480" MaxHeight="1000"
+        Width="860" Height="820" MinWidth="800" MinHeight="600" MaxHeight="1000"
         ResizeMode="CanResize" WindowStartupLocation="CenterOwner"
         Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}">
     <Window.Resources>
         <local:ProfileColorBrushConverter x:Key="ProfileColorBrush"/>
         <Style x:Key="SectionHeader" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontSize" Value="15"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
-            <Setter Property="Margin" Value="0,0,0,6"/>
-            <Setter Property="Padding" Value="2,1"/>
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="Margin" Value="0,0,0,2"/>
+            <Setter Property="Padding" Value="6,2"/>
+        </Style>
+        <Style x:Key="SectionHeaderRule" TargetType="Border">
+            <Setter Property="Height" Value="2"/>
+            <Setter Property="Width" Value="44"/>
+            <Setter Property="CornerRadius" Value="1"/>
+            <Setter Property="Background" Value="{StaticResource AccentBrush}"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="Margin" Value="6,0,0,10"/>
         </Style>
         <Style x:Key="Note" TargetType="TextBlock">
             <Setter Property="FontSize" Value="11"/>
             <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
             <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="LineHeight" Value="15"/>
             <Setter Property="Margin" Value="0,2,0,0"/>
         </Style>
         <Style TargetType="CheckBox">
@@ -40,7 +49,7 @@
             <Setter Property="BorderBrush" Value="{StaticResource HairlineBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="8"/>
-            <Setter Property="Padding" Value="14,12"/>
+            <Setter Property="Padding" Value="16,14"/>
             <Setter Property="Margin" Value="0,0,0,12"/>
         </Style>
         <!-- R7E: a rail entry — a rounded pill when hovered or picked. -->
@@ -89,6 +98,9 @@
                              ToolTip="{local:Loc type_to_jump_to_a_setting_matching_sections}" KeyboardNavigation.TabIndex="1"/>
                     <TextBlock x:Name="SearchSummary" Style="{StaticResource Note}"/>
                 </StackPanel>
+                <TextBlock DockPanel.Dock="Top" Text="{local:Loc settings.nav_sections}"
+                           FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}"
+                           Margin="8,4,0,8"/>
                 <!-- R7E2: Foreground is pinned on the list itself, the
                      pattern every other list in the shell follows. WPF's
                      built-in ListBox style paints its text with the
@@ -136,6 +148,7 @@
                 <Border x:Name="CardBehavior" Style="{StaticResource SettingsCard}">
                     <StackPanel x:Name="SectionBehavior">
                         <TextBlock x:Name="HeaderBehavior" Text="{local:Loc behavior}" Style="{StaticResource SectionHeader}"/>
+                        <Border Style="{StaticResource SectionHeaderRule}"/>
                         <CheckBox x:Name="StartWithWindowsCheck" Content="{local:Loc start_with_windows}"
                                   ToolTip="{local:Loc launch_musedesktop_when_you_sign_in_to}" KeyboardNavigation.TabIndex="4"/>
                         <CheckBox x:Name="StartMinimizedCheck" Content="{local:Loc when_starting_with_windows_open_in_the_tray}"
@@ -191,6 +204,7 @@
                 <Border x:Name="CardTray" Style="{StaticResource SettingsCard}">
                     <StackPanel x:Name="SectionTray">
                         <TextBlock x:Name="HeaderTray" Text="{local:Loc tray_notifications}" Style="{StaticResource SectionHeader}"/>
+                        <Border Style="{StaticResource SectionHeaderRule}"/>
                         <CheckBox x:Name="TraySingleClickCheck" Content="{local:Loc single_click_the_tray_icon_to_reopen}"
                                   ToolTip="{local:Loc on_one_click_on_the_tray_icon_brings_the}" KeyboardNavigation.TabIndex="16"/>
                         <CheckBox x:Name="FlashOnAttentionCheck" Content="{local:Loc flash_the_taskbar_button_when_muse_needs}"
@@ -224,6 +238,7 @@
                 <Border x:Name="CardProfiles" Style="{StaticResource SettingsCard}">
                     <StackPanel x:Name="SectionProfiles">
                         <TextBlock x:Name="HeaderProfiles" Text="{local:Loc account_profiles}" Style="{StaticResource SectionHeader}"/>
+                        <Border Style="{StaticResource SectionHeaderRule}"/>
                         <ComboBox x:Name="ProfileCombo" SelectionChanged="OnProfileSelectionChanged"
                                   ToolTip="{local:Loc sign_in_profiles_each_keeps_its_own_muse}" KeyboardNavigation.TabIndex="25">
                             <ComboBox.ItemTemplate>
@@ -450,6 +465,7 @@
                 <Border x:Name="CardWorkspaces" Style="{StaticResource SettingsCard}">
                     <StackPanel x:Name="SectionWorkspaces">
                         <TextBlock x:Name="HeaderWorkspaces" Text="{local:Loc workspaces_sessions}" Style="{StaticResource SectionHeader}"/>
+                        <Border Style="{StaticResource SectionHeaderRule}"/>
                         <ComboBox x:Name="WorkspaceCombo" SelectionChanged="OnWorkspaceSelectionChanged"
                                   ToolTip="{local:Loc your_saved_workspaces_named_sets_of_windows}" KeyboardNavigation.TabIndex="85"/>
                         <TextBox x:Name="WorkspaceNameText" LostFocus="OnWorkspaceNameLostFocus" Margin="0,6,0,0"
@@ -484,6 +500,7 @@
                 <Border x:Name="CardAppearance" Style="{StaticResource SettingsCard}">
                     <StackPanel x:Name="SectionAppearance">
                         <TextBlock x:Name="HeaderAppearance" Text="{local:Loc appearance_toolbar}" Style="{StaticResource SectionHeader}"/>
+                        <Border Style="{StaticResource SectionHeaderRule}"/>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="{local:Loc shell_theme}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                             <ComboBox x:Name="ThemeCombo" Width="170"
@@ -565,6 +582,7 @@
                 <Border x:Name="CardZoom" Style="{StaticResource SettingsCard}">
                     <StackPanel x:Name="SectionZoom">
                         <TextBlock x:Name="HeaderZoom" Text="{local:Loc zoom}" Style="{StaticResource SectionHeader}"/>
+                        <Border Style="{StaticResource SectionHeaderRule}"/>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="{local:Loc default_zoom}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                             <ComboBox x:Name="ZoomCombo" Width="90"
@@ -582,6 +600,7 @@
                 <Border x:Name="CardAccessibility" Style="{StaticResource SettingsCard}">
                     <StackPanel x:Name="SectionAccessibility">
                         <TextBlock x:Name="HeaderAccessibility" Text="{local:Loc keyboard_accessibility}" Style="{StaticResource SectionHeader}"/>
+                        <Border Style="{StaticResource SectionHeaderRule}"/>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="{local:Loc reduce_motion}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                             <ComboBox x:Name="ReduceMotionCombo" Width="190"
@@ -639,6 +658,7 @@
                 <Border x:Name="CardLanguage" Style="{StaticResource SettingsCard}">
                     <StackPanel x:Name="SectionLanguage">
                         <TextBlock x:Name="HeaderLanguage" Text="{local:Loc language_announcements}" Style="{StaticResource SectionHeader}"/>
+                        <Border Style="{StaticResource SectionHeaderRule}"/>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="{local:Loc app_language}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                             <ComboBox x:Name="LanguageCombo" Width="260"
@@ -681,6 +701,7 @@
                 <Border x:Name="CardDownloads" Style="{StaticResource SettingsCard}">
                     <StackPanel x:Name="SectionDownloads">
                         <TextBlock x:Name="HeaderDownloads" Text="{local:Loc downloads}" Style="{StaticResource SectionHeader}"/>
+                        <Border Style="{StaticResource SectionHeaderRule}"/>
                         <DockPanel LastChildFill="True">
                             <Button x:Name="BrowseFolderButton" DockPanel.Dock="Right" Content="{local:Loc browse}" Width="76" Margin="8,0,0,0"
                                     Click="OnBrowseDownloadsFolder" KeyboardNavigation.TabIndex="129"/>
@@ -770,6 +791,7 @@
                 <Border x:Name="CardData" Style="{StaticResource SettingsCard}">
                     <StackPanel x:Name="SectionData">
                         <TextBlock x:Name="HeaderData" Text="{local:Loc data}" Style="{StaticResource SectionHeader}"/>
+                        <Border Style="{StaticResource SectionHeaderRule}"/>
                         <TextBlock Style="{StaticResource Note}" Margin="0,0,0,0"
                                    Text="{local:Loc clearing_browsing_data_cookies_cache_site}"/>
                         <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
@@ -818,6 +840,7 @@
                 <Border x:Name="CardFocus" Style="{StaticResource SettingsCard}">
                     <StackPanel x:Name="SectionFocus">
                         <TextBlock x:Name="HeaderFocus" Text="{local:Loc focus_productivity}" Style="{StaticResource SectionHeader}"/>
+                        <Border Style="{StaticResource SectionHeaderRule}"/>
 
                         <!-- R5 #141: focus timer. -->
                         <CheckBox x:Name="FocusTimerAutoStartCheck" Content="{local:Loc start_the_focus_timer_when_focus_mode_turns}"
@@ -904,6 +927,7 @@
                 <Border x:Name="CardPrivacy" Style="{StaticResource SettingsCard}">
                     <StackPanel x:Name="SectionPrivacy">
                         <TextBlock x:Name="HeaderPrivacy" Text="{local:Loc privacy_security}" Style="{StaticResource SectionHeader}"/>
+                        <Border Style="{StaticResource SectionHeaderRule}"/>
 
                         <!-- R7F (v1.8.8): what is stored where, in plain words — including the
                              never-save-passwords rule that replaced the old password toggle. -->

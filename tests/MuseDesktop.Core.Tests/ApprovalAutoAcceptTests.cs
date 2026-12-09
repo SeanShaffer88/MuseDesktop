@@ -72,18 +72,29 @@ public class ApprovalAutoAcceptTests
         Assert.DoesNotContain("postMessage", ApprovalAutoAccept.Script);
         Assert.DoesNotContain("localStorage", ApprovalAutoAccept.Script);
         Assert.DoesNotContain(".click()", ApprovalAutoAccept.ResetPendingScript);
+        Assert.Contains("const dispatch = false", ApprovalAutoAccept.DiagnosticScript);
+        Assert.Contains("return pointCheck() ? 'candidate' : 'blocked'", ApprovalAutoAccept.DiagnosticScript);
         var controller = Source("src/MuseDesktop/ApprovalAutoAcceptController.cs");
         Assert.Contains("InputDesktopIsUnlocked()", controller);
         Assert.Contains("IntPtr.Zero) return false", controller);
         Assert.Contains("CanAutoAcceptApprovals(_profileId)", controller);
+        Assert.Contains("DiagnosticScript", controller);
+        Assert.Contains("RecordAutomaticScan", controller);
+        Assert.Contains("_lastDispatchAt", controller);
+        Assert.Contains("SafeScriptStatus", controller);
+        Assert.Contains("approval.diagnostic_report", controller);
         Assert.Contains("WindowState.Minimized", controller);
         Assert.DoesNotContain("Application.Current.MainWindow", controller);
         Assert.Contains("_window.Closed -= OnClosed", controller);
-        Assert.Contains("result.Length <= 64", controller);
+        Assert.Contains("raw.Length > 64", controller);
         var main = MainWindowSource();
         Assert.Contains("!_isLocked && _pendingProfileLockRecord is null", main);
         Assert.Contains("MessageBoxResult.No", Source("src/MuseDesktop/SettingsWindow.AutoApproval.cs"));
         Assert.DoesNotContain(".click()", Source("src/MuseDesktop/PageScripts.cs"));
+        var diagnostics = Source("src/MuseDesktop/DiagnosticsWindow.xaml");
+        Assert.Contains("RunApprovalDiagnosticButton", diagnostics);
+        Assert.Contains("CopyApprovalDiagnosticButton", diagnostics);
+        Assert.Contains("AutomationProperties.Name=\"{local:Loc approval.diagnostic_title}\"", diagnostics);
     }
 
     [Fact]

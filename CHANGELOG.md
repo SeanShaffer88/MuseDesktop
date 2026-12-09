@@ -4,6 +4,17 @@ All notable changes to MuseDesktop. Format follows Keep a Changelog; versions us
 
 Versions 0.6.0–0.14.0 below were internal development builds of the 100-enhancement program; they were never published as releases. Everything in them shipped together as **1.0.0** (2026-10-24).
 
+## [2.6.10] - 2026-12-09
+
+### Added
+
+- **Approval troubleshooting runs a safe probe.** Diagnostics shows the current safety gates, recent automatic scan and dispatch, plus a read-only test of the visible Muse page. The probe never clicks and does not prove Muse accepted the action. Live signed-in Muse markup remains unverified.
+
+### Changed
+
+- **The More menu is grouped by intent now.** Navigate, View, Page, Tools and Help replace the flat action dump; Settings stays at the top level and existing actions and shortcuts remain.
+- **Settings has a clearer hierarchy now.** The wider window has white section headings, short accent rules and roomier cards.
+
 ## [2.6.9] - 2026-12-09
 
 ### Fixed

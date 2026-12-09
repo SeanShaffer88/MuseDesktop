@@ -29,6 +29,7 @@ public partial class DiagnosticsWindow : Window
     private readonly Action? _onOpenLog;
     private readonly Func<string?>? _lastErrorProvider;
     private readonly Func<Task<IReadOnlyList<PageHealthFinding>?>>? _pageHealthProvider;
+    private readonly Func<Task<string>>? _approvalAutoAcceptProvider;
     private readonly Action? _onOpenFieldPass;
 
     /// <summary>
@@ -45,7 +46,8 @@ public partial class DiagnosticsWindow : Window
         Action? onExportBundle = null, Action? onOpenLog = null,
         Func<string?>? lastErrorProvider = null,
         Func<Task<IReadOnlyList<PageHealthFinding>?>>? pageHealthProvider = null,
-        Action? onOpenFieldPass = null)
+        Action? onOpenFieldPass = null,
+        Func<Task<string>>? approvalAutoAcceptProvider = null)
     {
         _reportProvider = reportProvider;
         _onRollback = onRollback;
@@ -53,12 +55,18 @@ public partial class DiagnosticsWindow : Window
         _onOpenLog = onOpenLog;
         _lastErrorProvider = lastErrorProvider;
         _pageHealthProvider = pageHealthProvider;
+        _approvalAutoAcceptProvider = approvalAutoAcceptProvider;
         _onOpenFieldPass = onOpenFieldPass;
         InitializeComponent();
         if (pageHealthProvider is not null)
         {
             PageHealthPanel.Visibility = Visibility.Visible;
             PageHealthText.Text = Strings.Get("page_health_not_run");
+        }
+        if (approvalAutoAcceptProvider is not null)
+        {
+            ApprovalAutoAcceptPanel.Visibility = Visibility.Visible;
+            ApprovalAutoAcceptText.Text = Strings.Get("approval.diagnostic_not_run");
         }
         if (onOpenFieldPass is not null)
             FieldPassPanel.Visibility = Visibility.Visible;
@@ -102,6 +110,39 @@ public partial class DiagnosticsWindow : Window
         finally
         {
             RunPageHealthButton.IsEnabled = true;
+        }
+    }
+
+    private async void OnRunApprovalDiagnostic(object sender, RoutedEventArgs e)
+    {
+        if (_approvalAutoAcceptProvider is null)
+            return;
+        RunApprovalDiagnosticButton.IsEnabled = false;
+        ApprovalAutoAcceptText.Text = Strings.Get("approval.diagnostic_checking");
+        try
+        {
+            ApprovalAutoAcceptText.Text = await _approvalAutoAcceptProvider();
+        }
+        catch (Exception)
+        {
+            ApprovalAutoAcceptText.Text = Strings.Get("approval.diagnostic_failed");
+        }
+        finally
+        {
+            RunApprovalDiagnosticButton.IsEnabled = true;
+        }
+    }
+
+    private void OnCopyApprovalDiagnostic(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            System.Windows.Clipboard.SetText(ApprovalAutoAcceptText.Text);
+            CopyNote.Text = Strings.Get("ui.copied");
+        }
+        catch
+        {
+            CopyNote.Text = Strings.Get("ui.couldn_t_copy_the_clipboard_is_busy");
         }
     }
 
