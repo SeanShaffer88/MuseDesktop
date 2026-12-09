@@ -2,6 +2,16 @@
 
 The release notes MuseDesktop shows on the first launch of a new version (S9 #82). This file is generated from CHANGELOG.md's current-version section at release time (see RELEASE_CHECKLIST.md) — do not edit it by hand; a test pins it to the changelog so the two can't drift.
 
+## [2.6.5] - 2026-12-08
+
+### Changed
+
+- **The portable build uses the shared PortableApps build tools now.** One shared build script builds the portable package. The shared preflight checks run before the build. The shared read-back check runs after the build. The package keeps its name, its banner, and its icons. The Data keep rule stays in force.
+
+### Fixed
+
+- **Portable copies no longer write Jump List data to the host PC.** A portable run wrote the host Jump List file at each launch and at each profile change. The app skips the Jump List in portable mode now. Installed copies keep the Jump List.
+
 ## [2.6.4] - 2026-12-08
 
 ### Added
