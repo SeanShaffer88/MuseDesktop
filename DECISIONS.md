@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-12-09 — CI proves the first-run path
+
+- **The gap.** A fresh profile's first launch must create the settings file and run the first-run path; a later launch must skip it. The trigger (the shell reads `!FirstRunCompleted` at startup) and the completion (the wizard's exit records the flag and saves) stood Unverified: the wizard is a modal window, so a headless run can neither show it nor click Save or Skip, and the smoke path never meets the flow.
+- **The seam.** A hidden test flag in the house pattern of the other test flags opens the seam: Core `CommandLine` parses `--first-run-test`, and the shell gains `RunFirstRunTest` beside the other test modes — the real load, the upgrade guard, the schema stamp, and the same trigger read. The wizard's exit tail (flag, autostart sync, save) now stands as `CompleteFirstRun`; `RunFirstRunWizard` calls it, and the test mode calls the same code on an open profile, then reads the saved file back before it exits. One run.log line per step; exit 0 means a firm end state. No behavior changes for real users.
+- **The setup fix.** The first proof run failed before any leg: the driver assigned its scratch home to `$home`, and `$HOME` is a read-only automatic variable in PowerShell. The variable is `$MdHome` now, at every use; the `MUSEDESKTOP_HOME` value the app receives is the same path.
+- **The proof.** A standalone workflow (`.github/workflows/first-run-proof.yml`) runs `scripts/Test-FirstRun.ps1`. Both runs use a fresh, empty data root through `MUSEDESKTOP_HOME` (the AppPaths test hook). Four legs, each judged by machine state: fresh (no settings file stands before run 1), first (run 1 exits 0 and run.log names the path firing), done (settings.json reads schema 2 with `firstRunCompleted` true, and run.log names the completion standing on disk), second (run 2 exits 0, its new log lines name the path not firing, and the flag stands true). Run: https://github.com/SeanShaffer88/MuseDesktop/actions/runs/48421066990 — all four legs pass.
+- **What stays Unverified.** The wizard window click-through on a real machine, as recorded in `KNOWN_LIMITATIONS.md`.
+
 ## 2026-12-09 — CI proves the update download and verify
 
 - **The gap.** The silent update loop stood CI-proven for its back half only: close, install, and launch, with installers built locally. Its front half stood Unverified: the notice (the check finding a real release), the download of the real installer, and the SHA-256 verify against the release's SHA256SUMS.txt.
