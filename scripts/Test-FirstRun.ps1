@@ -78,15 +78,15 @@ function Write-Result {
 try {
     if (-not (Test-Path -LiteralPath $ExePath)) { throw "Exe not found: $ExePath" }
     $exe = (Resolve-Path -LiteralPath $ExePath).Path
-    $home = [System.IO.Path]::GetFullPath($HomeDir)
+    $MdHome = [System.IO.Path]::GetFullPath($HomeDir)
 
     # 0. A truly fresh home: drop any prior attempt's folder, so the
     # fresh leg judges this run's state, never leftovers.
-    if (Test-Path -LiteralPath $home) {
-        Remove-Item -LiteralPath $home -Recurse -Force
+    if (Test-Path -LiteralPath $MdHome) {
+        Remove-Item -LiteralPath $MdHome -Recurse -Force
     }
-    $settingsPath = Join-Path $home 'settings.json'
-    $logPath = Join-Path $home 'logs\run.log'
+    $settingsPath = Join-Path $MdHome 'settings.json'
+    $logPath = Join-Path $MdHome 'logs\run.log'
 
     # 1. Fresh: no settings file stands before the first run.
     if (-not (Test-Path -LiteralPath $settingsPath)) {
@@ -96,7 +96,7 @@ try {
     }
 
     # Both runs aim at the fresh home through the AppPaths test hook.
-    $env:MUSEDESKTOP_HOME = $home
+    $env:MUSEDESKTOP_HOME = $MdHome
     $exeDir = Split-Path -Parent $exe
 
     # 2. First: run 1 fires the path and exits clean.
