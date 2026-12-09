@@ -45,8 +45,14 @@ jobs:
       - name: Smoke test (window construction + WebView2 init)
         shell: pwsh
         run: |
-          $p = Start-Process -FilePath "publish/win-x64/MuseDesktop.exe" -ArgumentList "--smoke-test" -Wait -PassThru
-          if ($p.ExitCode -ne 0) { throw "Smoke test failed with exit code $($p.ExitCode)" }
+          try {
+            $p = Start-Process -FilePath "publish/win-x64/MuseDesktop.exe" -ArgumentList "--smoke-test" -PassThru
+            if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "Smoke test timed out." }
+            if ($p.ExitCode -ne 0) { throw "Smoke test failed with exit code $($p.ExitCode)" }
+          } finally {
+            $log = Join-Path $env:APPDATA "MuseDesktop\logs\run.log"
+            if (Test-Path $log) { Get-Content $log -Tail 40 } else { Write-Host "No run.log found" }
+          }
 
       - name: Generate CycloneDX SBOM
         uses: anchore/sbom-action@v0
