@@ -91,6 +91,14 @@ public class S3Tests
     }
 
     [Fact]
+    public void CommandLine_FirstRunTestFlagIsKnown()
+    {
+        var o = CommandLine.Parse(new[] { "--FIRST-RUN-TEST" });
+        Assert.True(o.FirstRunTest);
+        Assert.Empty(o.Unknown);
+    }
+
+    [Fact]
     public void CommandLine_EmptyArgs()
     {
         var o = CommandLine.Parse(Array.Empty<string>());
