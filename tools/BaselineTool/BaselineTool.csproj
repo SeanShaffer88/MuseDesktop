@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <!-- A dev tool, not a shipped product: it stays out of
+         MuseDesktop.sln so the release build and the ship gate
+         never see it. Build and run it on its own with dotnet run
+         on the project path, then pass the run.log path. -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\MuseDesktop.Core\MuseDesktop.Core.csproj" />
+  </ItemGroup>
+
+</Project>

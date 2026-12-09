@@ -4,7 +4,25 @@ This is a repeatable baseline protocol, not a claim that measurements have been 
 
 ## Launch measurements from the app
 
-The app now records one launch measurement at each launch. The record holds startup time, working set, private memory, and open tab count. The app writes the record to run.log as one line. The Diagnostics report shows the same line next to the log path. Read the values from run.log after a real Windows run. Copy real values into the table below. A cell stays "Not measured" until a real run gives a value.
+The app now records one launch measurement at each launch. The record holds startup time, working set, private memory, and open tab count. The app writes the record to run.log as one line. The Diagnostics report shows the same line next to the log path. Read the values from run.log after a real Windows run. The baseline tool below sums the lines up. A cell stays "Not measured" until a real run gives a value.
+
+## Launch summary from run.log
+
+The baseline tool reads a run.log and sums up every launch line in it: how many launches, plus min, median, and max for startup time, working set, and private memory. The tool lives at `tools/BaselineTool`. It is a dev tool. It is not part of the shipped app.
+
+Steps to fill this summary from a real run:
+
+1. Run a Release build on a real Windows machine. Launch the app at least five times.
+2. Find run.log. The Diagnostics report shows its path next to "Log:". The file rolls over to run.log.old at 1 MB; if both files exist, run the tool on each one.
+3. Print the summary: `dotnet run --project tools/BaselineTool -- <path to run.log>`. The tool only prints. It writes nothing.
+4. Write the summary into this doc only on purpose: add `--doc docs/PERFORMANCE_BASELINE.md` to the same command. The tool replaces only the block between the markers below.
+5. Note the machine and run facts from the Test setup section with the numbers. The log line does not say cold or warm, so this summary covers all launches in the file. The cold and warm rows in the table below still need hand timing.
+
+<!-- baseline-summary:start -->
+
+Not measured. No launch measurement lines were found. Run the app on a real Windows machine, then run the baseline tool on that run.log.
+
+<!-- baseline-summary:end -->
 
 ## Test setup
 

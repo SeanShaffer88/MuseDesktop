@@ -65,6 +65,12 @@
 - **Build route:** `packaging/build-paf.ps1` — CrimsonInstall `paf-tree` over `packaging/installer.toml`'s `[paf]` section, completed with the marker + `installer.ini`, then built by the official PortableApps.com Installer. Both tools are pinned by size + SHA-256 in `packaging/crimsoninstall.json` (CrimsonInstall v0.7.1, the same stub the Setup build uses; PortableApps.com Installer 3.9.26). CI builds the package on every change; the release workflow builds it in place of the zip and verifies the three-asset set. This follows the Sift and ListPad precedent.
 - **Verification:** the Core rules are pinned by tests and the package build is proven by CI. **Unverified** until a real Windows run: installing the package, an upgrade keeping `Data`, the PortableApps Platform round-trip, and the no-residue check (run the portable copy, exit, and diff `HKCU` and `%APPDATA%`/`%LOCALAPPDATA%` before vs after).
 
+## 2026-12-08 — Baseline tooling reads run.log; numbers wait for a real run
+
+- **The gap.** PR #68 made the app write one launch measurement line per launch to run.log. Nothing read the lines back, so `docs/PERFORMANCE_BASELINE.md` could only be filled by hand.
+- **The tooling.** Core gains a pure parser (`LaunchMeasurementLog`), a summary (`LaunchBaselineSummary`: launch count plus min, median, and max for startup time, working set, and private memory), and a markdown renderer (`LaunchBaselineMarkdown`). The parser skips bad lines and never throws. A small console tool at `tools/BaselineTool` prints the summary block for a run.log path. It writes the block into the baseline doc only with an explicit `--doc` flag. The tool stays out of `MuseDesktop.sln`: it is dev tooling, not shipped product, and the release build never sees it.
+- **No invented numbers.** No real Windows run.log exists in the build environment, so the doc's summary block still says "Not measured". The first real run fills it with the steps the doc now records.
+
 ## 2026-12-01 — Setup packager switches from NSIS to CrimsonInstall
 
 - SEAN directed that MuseDesktop (with ytTrayDL, ChatJimmy-Tray and Snipit) use CrimsonInstall, his reusable installer, as its setup packager. The wiring is packaging-only: `packaging/installer.toml` + `packaging/build-setup.ps1` (pack + inspect-verify against the pinned v0.6.0 stub), called by the release and CI workflows where makensis used to run. `installer/MuseDesktop.nsi` stays in the repo, superseded. No app code changed.
