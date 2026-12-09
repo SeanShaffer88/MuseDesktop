@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-12-08 — DownloadsWindow.xaml.cs and TrayController.cs split into partial-class files (no behavior change)
+
+- The 927-line `DownloadsWindow.xaml.cs` is split into 5 `DownloadsWindow.*.cs` partial-class files by area (History, Active, NotesVerify, SortArchive, Batch). The 916-line `TrayController.cs` is split into 4 `TrayController.*.cs` partial-class files by area (Menu, Notifications, Icon, Suspend). The moves are mechanical only: no member was edited, renamed, reordered within itself, or re-signed. All field declarations stayed in the main files with the constructors, so field initialization order is unchanged. The nested `Row` and `ActiveRow` types stayed in `DownloadsWindow.xaml.cs`, whole.
+- Proof it is a pure move: the multiset of non-blank class-body lines of each original file equals the multiset across its split files exactly (857 lines for DownloadsWindow, 852 for TrayController) — no line added, removed, or changed outside file headers and the `partial` keyword on the TrayController class declaration.
+- No source-contract test reads either file by path, so no test changed.
+
 ## 2026-12-08 — The smoke test has one overall deadline
 
 - **Why.** The v2.6.2 release run failed two times at the "Native Windows startup smoke test" step. The step cap is 120 seconds. The app did not exit in time. The step log held no app output, so no record named the stalled phase. The same code passed the same step in PR CI in 24 seconds.
