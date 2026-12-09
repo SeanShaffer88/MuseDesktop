@@ -2,6 +2,19 @@
 
 The release notes MuseDesktop shows on the first launch of a new version (S9 #82). This file is generated from CHANGELOG.md's current-version section at release time (see RELEASE_CHECKLIST.md) — do not edit it by hand; a test pins it to the changelog so the two can't drift.
 
+## [2.6.9] - 2026-12-09
+
+### Fixed
+
+- **Settings import writes a backup copy first.** The import writes a copy of the current settings before it writes the new settings. A failed backup stops the import.
+- **Settings import refuses a file from a newer app version.** The refusal is a plain message. The current settings stay whole.
+- **The import result names a restart when one applies.** The result line tells the user when a restart is needed.
+
+### Changed
+
+- **CI proves the silent update loop end to end.** The running copy closes. The new Setup installs. The app opens again.
+- **CI proves the crash path.** A forced crash writes the log line. The process ends with a failure code.
+
 ## [2.6.8] - 2026-12-09
 
 ### Changed
