@@ -840,3 +840,10 @@ Use the same parser and launch rules as the window. Respond before reading perso
 - **The checks.** The shared build runs the shared preflight in release mode on the tree before the wizard starts. It runs the shared read-back check on the built file after: the compiled banner hash, the PE icon frames against appicon.ico, and the Data-keep rule. Both checks pass on the shipped v2.6.4 tree shape and on the shipped v2.6.4 file, proven on the host before this change.
 - **The contract is unchanged.** The output name is `MuseDesktopPortable_<version>.paf.exe`. The banner compiles in from the builder slot. The installer and launcher icons match muse.ico. PAL cleanup and the Data-keep rule are unchanged. The SHA256SUMS flow is unchanged.
 - **Unverified.** The Windows run of the shared build itself. This PR's CI proof build is the first run of it; the release run after it is the second.
+
+## 2026-12-08 — The first launch baseline comes from a CI smoke run
+
+- **The gap.** The app has written one launch measurement line to run.log at each launch since v2.6.2. The baseline tool has summed those lines up since v2.6.3. No real run had fed the tool, so the summary block in `docs/PERFORMANCE_BASELINE.md` still said "Not measured".
+- **The source.** The CI smoke step already starts the real app on a windows-latest runner. That run's run.log holds a real launch measurement. A new CI step runs after the smoke step. It runs the baseline tool on that log. It prints the summary block to the job log and to the GitHub job summary.
+- **The step cannot fail the build.** If the log is missing, or the tool fails on it, the step writes a plain note to the job summary and ends clean. A missing measurement is a report, not a red build.
+- **The numbers in the doc.** The first filled block comes from one green CI run of the change itself. The doc names the source with the numbers: a CI runner (windows-latest), the date, and the run link. The numbers are a CI runner baseline. They are not a retail-machine measurement, and the doc does not claim one. The hand-timed rows in the doc still wait for a real Windows machine.
