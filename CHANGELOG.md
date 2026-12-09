@@ -4,6 +4,12 @@ All notable changes to MuseDesktop. Format follows Keep a Changelog; versions us
 
 Versions 0.6.0–0.14.0 below were internal development builds of the 100-enhancement program; they were never published as releases. Everything in them shipped together as **1.0.0** (2026-10-24).
 
+## [2.6.8] - 2026-12-09
+
+### Changed
+
+- **CI checks the hardening flags of the published program file now.** The check reads the program file after the publish step. The check tests four flags: ASLR, DEP, high-entropy address space, and control flow guard. The build fails if the file loses one flag. The app does not change in this version.
+
 ## [2.6.7] - 2026-12-09
 
 ### Changed
