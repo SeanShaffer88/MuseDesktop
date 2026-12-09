@@ -190,6 +190,68 @@ public class CoreBehaviorTests
         finally { dir.Delete(recursive: true); }
     }
 
+    [Fact]
+    public void Log_UnderCap_KeepsOneFileAndAppends()
+    {
+        var dir = Directory.CreateTempSubdirectory("musedesktop-tests");
+        try
+        {
+            var path = Path.Combine(dir.FullName, "logs", "run.log");
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, "earlier line\n");
+            var log = new DiagnosticLog(path);
+            log.Info("next line");
+            Assert.False(File.Exists(path + ".old"));
+            var text = File.ReadAllText(path);
+            Assert.Contains("earlier line", text);
+            Assert.Contains("[INFO] next line", text);
+        }
+        finally { dir.Delete(recursive: true); }
+    }
+
+    [Fact]
+    public void Log_PastCap_RotatesOnce_BackupHoldsOldText_NewFileHoldsNewLine()
+    {
+        var dir = Directory.CreateTempSubdirectory("musedesktop-tests");
+        try
+        {
+            var path = Path.Combine(dir.FullName, "logs", "run.log");
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            var seed = new string('a', 1_000_001);
+            File.WriteAllText(path, seed);
+            var log = new DiagnosticLog(path);
+            log.Info("after rotation");
+            Assert.Equal(seed, File.ReadAllText(path + ".old"));
+            var text = File.ReadAllText(path);
+            Assert.Contains("[INFO] after rotation", text);
+            Assert.DoesNotContain(new string('a', 1000), text);
+        }
+        finally { dir.Delete(recursive: true); }
+    }
+
+    [Fact]
+    public void Log_SecondRotation_ReplacesTheBackup()
+    {
+        var dir = Directory.CreateTempSubdirectory("musedesktop-tests");
+        try
+        {
+            var path = Path.Combine(dir.FullName, "logs", "run.log");
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, new string('a', 1_000_001));
+            var log = new DiagnosticLog(path);
+            log.Info("first rotation");
+            File.AppendAllText(path, new string('b', 1_000_001));
+            log.Info("second rotation");
+            var backup = File.ReadAllText(path + ".old");
+            Assert.Contains(new string('b', 1000), backup);
+            Assert.DoesNotContain(new string('a', 1000), backup);
+            var text = File.ReadAllText(path);
+            Assert.Contains("[INFO] second rotation", text);
+            Assert.DoesNotContain(new string('b', 1000), text);
+        }
+        finally { dir.Delete(recursive: true); }
+    }
+
     // ---- v0.2.0: settings defaults + sanitize ----
 
     [Fact]
