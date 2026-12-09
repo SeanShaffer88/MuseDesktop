@@ -40,7 +40,7 @@ public partial class App : System.Windows.Application
         }
 
         // The command-line surface (S3 #23, S4 #33; completed by
-        // S11 #100): --background, --smoke-test, --crash-test, --update-check-test, --profile <id>,
+        // S11 #100): --background, --smoke-test, --crash-test, --update-check-test, --update-download-test, --profile <id>,
         // --settings, --home, --downloads, --dictate, --safe-mode and
         // musedesktop:// links; anything unknown is tolerated, never
         // fatal.
@@ -118,6 +118,20 @@ public partial class App : System.Windows.Application
         if (options.UpdateCheckTest)
         {
             RunUpdateCheckTest();
+            return;
+        }
+
+        // Update-download test mode (used by CI): run ONE update
+        // check, download the offered installer, and verify its hash
+        // headless — no window, no prompt — then exit BEFORE any
+        // install. The window flow cannot serve as the proof: the
+        // download there ends at an Install button a headless run
+        // must never press. This mode runs the same UpdateService
+        // calls on a straight line and stops where the user's click
+        // begins.
+        if (options.UpdateDownloadTest)
+        {
+            RunUpdateDownloadTest();
             return;
         }
 
@@ -765,6 +779,68 @@ public partial class App : System.Windows.Application
                 Shutdown(1);
                 break;
         }
+    }
+
+    /// <summary>Progress sink for the headless download test: the download's percent/ETA text has nowhere to go, and the step lines in run.log are the record.</summary>
+    private sealed class NullProgress : IProgress<string>
+    {
+        public void Report(string value) { }
+    }
+
+    /// <summary>
+    /// The headless update download behind --update-download-test:
+    /// one check, one download, one hash verify — the installed path
+    /// the update window drives — then exit BEFORE any install. The
+    /// mode writes one run.log line per step (check, download,
+    /// verify), each naming the installer file, so a CI proof can
+    /// read every step back from the log alone. The verify step is
+    /// the service's own: the downloaded bytes must match the
+    /// release's SHA256SUMS.txt or the file is deleted, never left
+    /// launchable. A portable copy never reaches the download — the
+    /// Setup installer is installed-only (PortableUpdatePolicy), so
+    /// the mode refuses and exits.
+    /// Exit 0 = an update was found and its installer stands in the
+    /// updates folder, hash-verified. Exit 1 = a step gave no such
+    /// answer (portable copy, no update, offline, rate limit, sums
+    /// missing, hash mismatch, download failed) — the log lines name
+    /// which step and why.
+    /// </summary>
+    private async void RunUpdateDownloadTest()
+    {
+        Settings = SettingsStore.Load(AppPaths.SettingsPath);
+        if (AppPaths.IsPortable)
+        {
+            Log.Warn("Update download test: this copy is portable — the Setup download is installed-only, so no step ran.");
+            Shutdown(1);
+            return;
+        }
+        var version = typeof(App).Assembly.GetName().Version ?? new Version(0, 0, 0);
+        var outcome = await UpdateService.CheckAsync(version, Settings.UpdateChannel, Log);
+        if (outcome.Kind != UpdateOutcomeKind.Available || outcome.Release is null)
+        {
+            Log.Warn($"Update download test: check — no download to verify ({outcome.Kind}).");
+            Shutdown(1);
+            return;
+        }
+        Log.Info($"Update download test: check — {outcome.Tag} is available (running {version.ToString(3)})");
+        var installer = UpdateAssets.PickInstaller(outcome.Release, UpdateService.ArchToken);
+        if (installer is null)
+        {
+            Log.Warn($"Update download test: download — release {outcome.Tag} has no installer for {UpdateService.ArchToken}.");
+            Shutdown(1);
+            return;
+        }
+        Log.Info($"Update download test: download — {installer.Name} into the updates folder");
+        var result = await UpdateService.DownloadAndVerifyAsync(
+            outcome.Release, AppPaths.UpdatesDir, Log, new NullProgress());
+        if (result.Outcome != UpdateDownloadOutcome.Verified)
+        {
+            Log.Warn($"Update download test: verify — {installer.Name} did not verify ({result.Outcome}).");
+            Shutdown(1);
+            return;
+        }
+        Log.Info($"Update download test: verify — {installer.Name} matches the release SHA256SUMS.txt; no install ran");
+        Shutdown(0);
     }
 
     private void OnSmokeDeadlineReached(SmokeDeadline deadline)
