@@ -67,11 +67,20 @@ public class S3Tests
     }
 
     [Fact]
+    public void CommandLine_CrashTestFlagIsKnown()
+    {
+        var o = CommandLine.Parse(new[] { "--CRASH-TEST" });
+        Assert.True(o.CrashTest);
+        Assert.Empty(o.Unknown);
+    }
+
+    [Fact]
     public void CommandLine_EmptyArgs()
     {
         var o = CommandLine.Parse(Array.Empty<string>());
         Assert.False(o.Background);
         Assert.False(o.SmokeTest);
+        Assert.False(o.CrashTest);
         Assert.Null(o.ProfileId);
         Assert.Empty(o.Unknown);
     }
