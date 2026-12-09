@@ -25,6 +25,9 @@ public sealed class CommandLineOptions
     /// <summary>CI mode: after the dispatcher crash handler registers, throw a deliberate unhandled exception so CI can prove the crash log path and the nonzero process exit. Never a launch intent.</summary>
     public bool CrashTest { get; init; }
 
+    /// <summary>CI mode: run ONE update check headless — no window, no prompt — write the outcome to run.log, and exit. A portable copy's offer is decided by the same Core rule the launch prompt uses (<see cref="PortableUpdateOffer"/>); the log line names the offered package file so a CI proof can read the decision back. Never a launch intent.</summary>
+    public bool UpdateCheckTest { get; init; }
+
     /// <summary>Open the Settings window once the main window is up (S4 #33 — the taskbar Jump List's Settings task uses this).</summary>
     public bool OpenSettings { get; init; }
 
@@ -69,6 +72,7 @@ public static class CommandLine
         var background = false;
         var smokeTest = false;
         var crashTest = false;
+        var updateCheckTest = false;
         var openSettings = false;
         var safeMode = false;
         var openHome = false;
@@ -97,6 +101,10 @@ public static class CommandLine
             else if (arg.Equals("--crash-test", StringComparison.OrdinalIgnoreCase))
             {
                 crashTest = true;
+            }
+            else if (arg.Equals("--update-check-test", StringComparison.OrdinalIgnoreCase))
+            {
+                updateCheckTest = true;
             }
             else if (arg.Equals("--settings", StringComparison.OrdinalIgnoreCase))
             {
@@ -167,6 +175,7 @@ public static class CommandLine
             Background = background,
             SmokeTest = smokeTest,
             CrashTest = crashTest,
+            UpdateCheckTest = updateCheckTest,
             OpenSettings = openSettings,
             SafeMode = safeMode,
             ProfileId = profileId,

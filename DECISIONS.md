@@ -1,5 +1,12 @@
 # Decisions
 
+## 2026-12-09 — CI proves the portable update offer
+
+- **The gap.** A portable copy checks for updates at launch and is notify-only: it offers the newer release's portable package and never downloads or runs the Setup installer. The offer decision stood on Core tests alone; no run had stood a portable copy in front of the real repo and read the decision back.
+- **The seam.** The launch check cannot fire headless: it runs from the main window's Loaded handler as fire-and-forget, and a portable offer ends in a modal prompt. A hidden test flag in the house pattern of `--crash-test` opens the seam: Core `CommandLine` parses `--update-check-test`, and the shell gains a headless mode beside the smoke test — one `UpdateService.CheckAsync`, the same Core `PortableUpdateOffer` decision the prompt shows, one run.log line that names the offered package file (never a URL, never the Setup installer), then exit. No Core decision code changed; the decision was already pinned on both sides.
+- **The proof.** A standalone workflow (`.github/workflows/portable-update-offer-proof.yml`) runs `scripts/Test-PortableUpdateOffer.ps1`. The tree app is published stamped as v2.6.8 and wrapped as that version's portable package; the package stands by inert extraction with a marker in Data, and one headless check runs against the real repo, whose Latest is v2.6.9. Four legs, each judged by machine state: stand (the old package stands in the portable layout), offer (run.log names `MuseDesktopPortable_2.6.9.paf.exe`, and no line names a Setup installer), quiet (no Setup file stands in the tree, and no download lands in Data), data (the marker survives whole). Run: https://github.com/SeanShaffer88/MuseDesktop/actions/runs/48403303876 — all four legs pass.
+- **What stays Unverified.** The prompt window click-through on a real machine, as recorded in `KNOWN_LIMITATIONS.md`.
+
 ## 2026-12-09 — Settings gain a migration chain
 
 - **The gap.** The settings schema is 2, but no migration chain stood. A schema 1 file loaded through `Sanitized()` alone, and the shell raised its schema stamp at startup by hand. The next schema change had no seam to ride: each future change would need its own one-off repair mixed into `Sanitized()`, beside the corrupt-value repairs.
