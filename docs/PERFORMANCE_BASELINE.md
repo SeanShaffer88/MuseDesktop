@@ -20,9 +20,16 @@ Steps to fill this summary from a real run:
 
 <!-- baseline-summary:start -->
 
-Not measured. No launch measurement lines were found. Run the app on a real Windows machine, then run the baseline tool on that run.log.
+Launches counted: 1
+
+| Metric | Min | Median | Max |
+| Startup (ms) | 5512 | 5512 | 5512 |
+| Working set (MB) | 166.3 | 166.3 | 166.3 |
+| Private memory (MB) | 67.3 | 67.3 | 67.3 |
 
 <!-- baseline-summary:end -->
+
+Source: CI runner (windows-latest), 2026-12-08, run https://github.com/SeanShaffer88/MuseDesktop/actions/runs/48232923107 — one launch from the CI smoke run. No retail-machine claim.
 
 ## Test setup
 
