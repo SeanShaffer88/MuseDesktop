@@ -85,6 +85,7 @@
                 <StackPanel DockPanel.Dock="Top" Margin="12,12,12,0">
                     <TextBlock Text="{local:Loc search_settings}" Margin="0,0,0,4"/>
                     <TextBox x:Name="SettingsSearchText" TextChanged="OnSearchTextChanged"
+                             AutomationProperties.Name="{local:Loc search_settings}"
                              ToolTip="{local:Loc type_to_jump_to_a_setting_matching_sections}" KeyboardNavigation.TabIndex="1"/>
                     <TextBlock x:Name="SearchSummary" Style="{StaticResource Note}"/>
                 </StackPanel>

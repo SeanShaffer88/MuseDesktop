@@ -1,5 +1,16 @@
 # Decisions
 
+## 2026-12-09 — Settings search finds rows, not only sections
+
+- **The ask (SEAN, 2026-12-09).** Add search to the Settings window: a box at the top, typing filters the settings, an empty box shows everything.
+- **What already stood.** The window already had a search box in its rail (S5 #41, ranked in R1 #108). It matched sections against a hand-kept Core index of section titles and keywords (`SettingsSearch`). Two gaps stood against the ask: a setting whose label no keyword named could not be found, and a matched section showed all of its rows — the filter stopped at the card.
+- **The fix keeps the old half and adds the row half.** A new pure Core filter (`SettingsRowFilter` in `SettingsRowFilter.cs`) takes the query plus one entry per row — section id, row key, section title, and the row's own display text — and returns the visible row keys and section ids. The rule is a case-insensitive substring match: a row stays when the query is in its own text or in its section's title; a section stays when any row stays; a blank query shows all. Core tests pin each rule.
+- **The shell builds the row index from the live controls.** One row is one direct child of a section's panel, header excluded. Its text is read from the controls themselves — labels, check and radio text, button text, notes, and tool tips — in the window's language. No second word list exists to drift from the layout. The window is rebuilt per open and control text never changes while it lives, so the index builds once, at the first keystroke.
+- **The two halves combine.** A section shows when either half matches it. Inside a card the section half matched, every row stays, as before. Inside a card only a row matched, the non-matching rows hide. The summary line counts the union; the no-match line (`set.search_none`, both catalogs) shows when the union is empty. The jump lands on the ranked best section match, or on the first row-matched section in layout order when no section matched. Clearing the box restores every row.
+- **The search box has an accessible name now** (`search_settings`, both catalogs). It had a visible label and a tool tip, but no automation name.
+- **No new settings, no layout change, no query persistence.** The box, the summary line, and the rail all stand as they were.
+- **What stays Unverified.** The row hiding and the accessible name on a real Windows run, with a screen reader. CI proves the build and the Core rules.
+
 ## 2026-12-08 — The in-app updater starts the installer with the installer's own flags
 
 - **The bug.** The in-app updater started the downloaded Setup installer with `/S`. `/S` is an NSIS flag. The installer is CrimsonInstall (pin v0.13.0), and its argument parser rejects unknown arguments: the installer printed its usage text and exited. An in-app update did nothing after the download finished. On this pin the setup window did not open either — the older notes that say it did predate the pin.
