@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-12-08 — Baseline tooling reads run.log; numbers wait for a real run
+
+- **The gap.** PR #68 made the app write one launch measurement line per launch to run.log. Nothing read the lines back, so `docs/PERFORMANCE_BASELINE.md` could only be filled by hand.
+- **The tooling.** Core gains a pure parser (`LaunchMeasurementLog`), a summary (`LaunchBaselineSummary`: launch count plus min, median, and max for startup time, working set, and private memory), and a markdown renderer (`LaunchBaselineMarkdown`). The parser skips bad lines and never throws. A small console tool at `tools/BaselineTool` prints the summary block for a run.log path. It writes the block into the baseline doc only with an explicit `--doc` flag. The tool stays out of `MuseDesktop.sln`: it is dev tooling, not shipped product, and the release build never sees it.
+- **No invented numbers.** No real Windows run.log exists in the build environment, so the doc's summary block still says "Not measured". The first real run fills it with the steps the doc now records.
+
 ## 2026-12-08 — DownloadsWindow.xaml.cs and TrayController.cs split into partial-class files (no behavior change)
 
 - The 927-line `DownloadsWindow.xaml.cs` is split into 5 `DownloadsWindow.*.cs` partial-class files by area (History, Active, NotesVerify, SortArchive, Batch). The 916-line `TrayController.cs` is split into 4 `TrayController.*.cs` partial-class files by area (Menu, Notifications, Icon, Suspend). The moves are mechanical only: no member was edited, renamed, reordered within itself, or re-signed. All field declarations stayed in the main files with the constructors, so field initialization order is unchanged. The nested `Row` and `ActiveRow` types stayed in `DownloadsWindow.xaml.cs`, whole.
@@ -804,9 +810,3 @@ Use the same parser and launch rules as the window. Respond before reading perso
 - **The one seam.** `TextPromptWindow.OnOk` sets `DialogResult`, and that throws on a non-modal window. The OK decision now lives in `TextPromptWindow.TryAccept`: it returns false and shows the too-long note when the text passes the limit, and true when the text fits. `OnOk` sets the dialog result only when `TryAccept` returns true, so the real path is unchanged. The smoke checks still raise the OK button's Click event for the over-limit text — the button reaches the same decision and the window stays open — and call `TryAccept` for the valid text.
 - **The pure part.** The length rule moved to Core as `PromptTextRules` (`ClampLimit`, `IsWithinLimit`), with unit tests. The window clamps its limit and decides acceptance through it.
 - **Unverified.** The fix is gate-verified on the host. A green PR CI smoke step is the next proof. A green release-run smoke step waits for the next release run.
-
-## 2026-12-08 — Baseline tooling reads run.log; numbers wait for a real run
-
-- **The gap.** PR #68 made the app write one launch measurement line per launch to run.log. Nothing read the lines back, so `docs/PERFORMANCE_BASELINE.md` could only be filled by hand.
-- **The tooling.** Core gains a pure parser (`LaunchMeasurementLog`), a summary (`LaunchBaselineSummary`: launch count plus min, median, and max for startup time, working set, and private memory), and a markdown renderer (`LaunchBaselineMarkdown`). The parser skips bad lines and never throws. A small console tool at `tools/BaselineTool` prints the summary block for a run.log path. It writes the block into the baseline doc only with an explicit `--doc` flag. The tool stays out of `MuseDesktop.sln`: it is dev tooling, not shipped product, and the release build never sees it.
-- **No invented numbers.** No real Windows run.log exists in the build environment, so the doc's summary block still says "Not measured". The first real run fills it with the steps the doc now records.
