@@ -700,33 +700,48 @@ public partial class App : System.Windows.Application
     }
 
     /// <summary>
-    /// Show one smoke dialog and run its checks from the dialog's
-    /// ContentRendered event. The old code posted the checks with
-    /// Dispatcher.BeginInvoke at ContextIdle priority and then
-    /// blocked in the modal ShowDialog. ContextIdle is the lowest
-    /// dispatcher priority: the callback runs only when every
-    /// higher-priority queue is empty. The main window behind the
-    /// dialog stays busy (live WebView2 pages, per-second timers),
-    /// so the callback could starve for the whole run while the
-    /// modal dialog waited for input a headless runner can never
-    /// give. ContentRendered fires on the UI thread as soon as the
-    /// dialog has rendered, busy queue or not, so the checks always
-    /// run and the dialog always closes. See DECISIONS.md.
+    /// Show one smoke dialog and run its checks on the first tick of
+    /// a dispatcher timer started before the dialog opens. Two
+    /// earlier triggers starved on the hosted runner. The first
+    /// posted the checks with Dispatcher.BeginInvoke at ContextIdle
+    /// priority: the callback runs only when every higher-priority
+    /// queue is empty, and the busy main window never let it run.
+    /// The second ran the checks from the dialog's ContentRendered
+    /// event: that event fires only after the render pipeline has
+    /// composed and presented the dialog's content, and a hosted
+    /// runner has no real display composition, so the event could
+    /// starve the same way. A timer tick needs neither an idle queue
+    /// nor a render pass. A modal ShowDialog pumps the dispatcher
+    /// in its nested frame, so the tick is processed while the
+    /// dialog waits, the checks run once, and the dialog closes in
+    /// the finally block. See DECISIONS.md.
     /// </summary>
     private bool? ShowSmokeDialog(Window dialog, Action checks)
     {
         Exception? failure = null;
-        void OnContentRendered(object? sender, EventArgs e)
+        var ran = false;
+        var timer = new System.Windows.Threading.DispatcherTimer
         {
-            dialog.ContentRendered -= OnContentRendered;
+            Interval = TimeSpan.FromMilliseconds(250)
+        };
+        void OnTick(object? sender, EventArgs e)
+        {
+            if (ran) return;
+            ran = true;
+            timer.Stop();
             try { checks(); }
             catch (Exception ex) { failure = ex; }
             finally { dialog.Close(); }
         }
-        dialog.ContentRendered += OnContentRendered;
-        var result = FocusReturn.ShowDialog(dialog);
-        if (failure is not null) throw failure;
-        return result;
+        timer.Tick += OnTick;
+        timer.Start();
+        try
+        {
+            var result = FocusReturn.ShowDialog(dialog);
+            if (failure is not null) throw failure;
+            return result;
+        }
+        finally { timer.Stop(); }
     }
 
     private void SmokePromptAndAttachmentOptions(MainWindow owner)
