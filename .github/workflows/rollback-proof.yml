@@ -1,0 +1,63 @@
+name: Rollback proof
+
+# Proves the Diagnostics rollback path on a hosted Windows runner:
+# install the tree Setup, leave a prior-version Setup in the rollback
+# slot the way the updater leaves it, prove the silent downgrade
+# guard refuses it, then start it the way Diagnostics starts it (no
+# arguments) and drive its window through the downgrade prompt to a
+# finished rollback. Both Setups are built through the release path
+# (dotnet publish to stage, the pinned CrimsonInstall v0.14.0 stub,
+# packaging/build-setup.ps1): the current Setup at the tree version,
+# the prior Setup as the same tree build stamped one release back
+# (build-setup.ps1 -Version). The driver script is
+# scripts/Test-Rollback.ps1; this file only builds and calls it.
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rollback:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Read the tree version and name the rollback target
+        shell: pwsh
+        run: |
+          [xml]$shell = Get-Content src/MuseDesktop/MuseDesktop.csproj
+          "VERSION=$($shell.Project.PropertyGroup.Version)" >> $env:GITHUB_ENV
+          # The rollback target: the release before the tree version.
+          "PREVIOUS_VERSION=2.6.8" >> $env:GITHUB_ENV
+      - name: Publish self-contained app
+        shell: pwsh
+        run: |
+          dotnet publish src/MuseDesktop/MuseDesktop.csproj -c Release -r win-x64 --self-contained true -o stage
+          if ($LASTEXITCODE -ne 0) { throw "Publish failed." }
+          Copy-Item README.md, LICENSE, KNOWN_LIMITATIONS.md, RELEASE_CHECKLIST.md stage/
+      - name: Build the current Setup and the prior Setup
+        shell: pwsh
+        run: |
+          # Same packaging path as the release workflow: the pinned
+          # CrimsonInstall stub plus packaging/build-setup.ps1. The
+          # prior Setup is the same publish stamped as the prior
+          # version, so its installer carries the v0.14.0 downgrade
+          # prompt and reads as the rollback target.
+          New-Item -ItemType Directory -Force proof | Out-Null
+          $stub = Join-Path $env:RUNNER_TEMP "CrimsonInstall-v0.14.0-x64-Setup.exe"
+          Invoke-WebRequest "https://github.com/SeanShaffer88/CrimsonInstall/releases/download/v0.14.0/CrimsonInstall-v0.14.0-x64-Setup.exe" -OutFile $stub
+          & packaging/build-setup.ps1 -PayloadDir stage -Version $env:VERSION -StubPath $stub -OutputDir proof -OutputName "current-setup.exe"
+          if (-not $?) { throw "Current Setup build failed." }
+          & packaging/build-setup.ps1 -PayloadDir stage -Version $env:PREVIOUS_VERSION -StubPath $stub -OutputDir proof -OutputName "previous-setup.exe"
+          if (-not $?) { throw "Prior Setup build failed." }
+      - name: Prove the rollback path
+        shell: pwsh
+        run: |
+          pwsh -File scripts/Test-Rollback.ps1 -CurrentSetupPath proof/current-setup.exe -PreviousSetupPath proof/previous-setup.exe -CurrentVersion $env:VERSION -PreviousVersion $env:PREVIOUS_VERSION
+          if ($LASTEXITCODE -ne 0) { throw "Rollback proof failed." }
