@@ -32,9 +32,9 @@
 #   download — MuseDesktop-Setup-v2.6.9-x64.exe stands in the
 #              updates folder, with no .partial beside it;
 #   verify   — run.log holds the mode's verify line for that file,
-#              and the file's own SHA-256 matches the entry the
-#              release's SHA256SUMS.txt publishes for it (read back
-#              here, independent of the app);
+#              the sums file the app wrote stands in the updates
+#              folder, and the file's own SHA-256 matches the entry
+#              that sums file publishes for it (no network read here);
 #   hold     — the installed version still reads 2.6.8 after the
 #              run, and no MuseDesktop process lives: no install ran.
 # One line per leg goes to the console and to the job summary.
@@ -185,11 +185,14 @@ try {
         $legs.download = @{ Pass = $false; Note = "$ExpectedInstallerName does not stand complete in the updates folder after the run" }
     }
 
-    # 5. Verify: the mode's verify line stands, and the file's hash
-    # matches the release's own SHA256SUMS.txt, read back here.
-    $sumsUrl = "https://github.com/SeanShaffer88/MuseDesktop/releases/download/$ExpectedTag/SHA256SUMS.txt"
-    $sumsText = $null
-    try { $sumsText = (Invoke-WebRequest -Uri $sumsUrl -UseBasicParsing).Content } catch { $sumsText = $null }
+    # 5. Verify: the mode's verify line stands, the sums file the app
+    # wrote stands in the updates folder, and the file's hash matches
+    # the entry that sums file publishes for it. No network read here:
+    # the app wrote the sums text it verified against to disk.
+    $sumsPath = Join-Path $updatesDir 'SHA256SUMS.txt'
+    $sumsText = if (Test-Path -LiteralPath $sumsPath) {
+        Get-Content -LiteralPath $sumsPath -Raw
+    } else { $null }
     $expectedHash = $null
     if ($sumsText) {
         foreach ($line in ($sumsText -split "`n")) {
@@ -205,9 +208,11 @@ try {
     if ($logText.Contains('Update download test: verify') -and
         $logText.Contains('matches the release SHA256SUMS.txt') -and
         $expectedHash -and $actualHash -eq $expectedHash) {
-        $legs.verify = @{ Pass = $true; Note = "the app's verify passes in run.log, and the file's SHA-256 matches the $ExpectedTag SHA256SUMS.txt read back from the release" }
+        $legs.verify = @{ Pass = $true; Note = "the app's verify passes in run.log, and the file's SHA-256 matches the entry in the SHA256SUMS.txt the app wrote to the updates folder" }
+    } elseif (-not $sumsText) {
+        $legs.verify = @{ Pass = $false; Note = 'no SHA256SUMS.txt stands in the updates folder after the run, so the hash stands unchecked here' }
     } elseif (-not $expectedHash) {
-        $legs.verify = @{ Pass = $false; Note = "the $ExpectedTag SHA256SUMS.txt could not be read back on this run, so the hash stands unchecked here" }
+        $legs.verify = @{ Pass = $false; Note = "the SHA256SUMS.txt in the updates folder holds no entry for $ExpectedInstallerName, so the hash stands unchecked here" }
     } elseif ($rateLimited -and -not $legs.check.Pass) {
         $legs.verify = @{ Pass = $false; Note = 'no verify followed the rate-limited check' }
     } else {

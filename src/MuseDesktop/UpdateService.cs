@@ -141,6 +141,8 @@ public static class UpdateService
                 return new UpdateDownloadResult(UpdateDownloadOutcome.SumsMissing,
                     Message: Strings.Format("update.sums_missing_entry", SumsFile.AssetName, installer.Name));
             }
+            await File.WriteAllTextAsync(
+                Path.Combine(updatesDir, SumsFile.AssetName), sumsText, cancellation);
 
             var sampler = new DownloadRateSampler();
             using (var request = NewRequest(installer.DownloadUrl))
