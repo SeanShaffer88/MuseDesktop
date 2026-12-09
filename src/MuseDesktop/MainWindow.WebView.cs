@@ -451,6 +451,18 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
+    /// For the --smoke-test mode: the smoke run waits for WebView2
+    /// initialization only and exits before a real first navigation
+    /// can complete, so no launch measurement would ever be recorded
+    /// in CI. The smoke path calls this once the window is up and
+    /// both panes are live. It marks that point as the launch's
+    /// startup point and records the measurement through the same
+    /// path a real first navigation uses — same Core record, same
+    /// log line. No second format.
+    /// </summary>
+    public void RecordSmokeLaunchMeasurement() => RecordFirstNavigation();
+
+    /// <summary>
     /// Take this launch's one performance measurement. Read the
     /// process memory once. Count the open tabs once. Write one line
     /// to run.log. Keep the record for the Diagnostics report.

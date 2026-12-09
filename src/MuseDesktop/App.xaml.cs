@@ -104,7 +104,7 @@ public partial class App : System.Windows.Application
         // window; this mode makes CI prove the window constructs.
         if (options.SmokeTest)
         {
-            RunSmokeTest();
+            RunSmokeTest(startupClock);
             return;
         }
 
@@ -621,7 +621,7 @@ public partial class App : System.Windows.Application
         }
     }
 
-    private async void RunSmokeTest()
+    private async void RunSmokeTest(StartupClock startupClock)
     {
         Settings = SettingsStore.Load(AppPaths.SettingsPath);
 
@@ -644,7 +644,7 @@ public partial class App : System.Windows.Application
         MainWindow window;
         try
         {
-            window = new MainWindow(Settings, Log);
+            window = new MainWindow(Settings, Log, startupClock: startupClock);
         }
         catch (Exception ex)
         {
@@ -669,6 +669,7 @@ public partial class App : System.Windows.Application
                     return;
                 }
                 Log.Info("SMOKE-TEST OK: main and Dual WebView2 initialized; live pane moves and native privacy cover checked");
+                window.RecordSmokeLaunchMeasurement();
                 deadline.EnterPhase(SmokePhases.PromptAndAttachmentDialogs);
                 SmokePromptAndAttachmentOptions(window);
                 window.Close();
