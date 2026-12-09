@@ -11,11 +11,11 @@ namespace MuseDesktop;
 /// Nothing here is automatic before that click: no auto-download, no
 /// auto-launch, and a hash mismatch deletes the file with a plain
 /// explanation. Since R7D (v1.8.4) the click is the LAST one: Install
-/// launches the installer silently (/S) and the installer itself
-/// closes the app (the --exit-for-update handshake), installs, and
-/// reopens it — this window deliberately does not exit the app
-/// itself, so the installer's running-instance detection still sees
-/// the app and knows to relaunch it. Snooze (tomorrow / next week)
+/// launches the installer with Core's silent-install arguments
+/// (UpdateInstallerLaunch) and the installer itself closes the app
+/// (its close_running step), installs, and reopens it — this window
+/// deliberately does not exit the app itself, so the installer's
+/// close step still sees the app running and closes it in order. Snooze (tomorrow / next week)
 /// also lives here, writing the timestamp the Core schedule consults
 /// before any automatic reminder.
 /// </summary>
@@ -108,16 +108,18 @@ public partial class UpdateWindow : Window
         StatusText.Text = Strings.Get("update.installing_hands_free");
         try
         {
-            // Silent (/S): no wizard. The installer detects the
-            // running instance (its single-instance mutex), asks it to
-            // close via --exit-for-update, installs, and relaunches
-            // it. This process must NOT exit first: if it did, the
-            // installer would find nothing running and would skip the
-            // relaunch. This window closes when the app does.
+            // Silent install (Core's UpdateInstallerLaunch arguments):
+            // no window, no prompts. The installer closes the running
+            // copy itself (installer.toml close_running: it finds the
+            // processes that run from the install folder and closes
+            // them), installs, and relaunches the app. This process
+            // must NOT exit first: the close step can only close a
+            // copy it can see, and an exit here would race the
+            // install. This window closes when the app does.
             Process.Start(new ProcessStartInfo(_verifiedInstallerPath)
             {
                 UseShellExecute = true,
-                Arguments = "/S",
+                Arguments = UpdateInstallerLaunch.SilentInstallArguments,
             });
             _log.Info($"Update installer launched silently ({_release.Tag}) — it will close MuseDesktop and reopen it on the new version");
         }
