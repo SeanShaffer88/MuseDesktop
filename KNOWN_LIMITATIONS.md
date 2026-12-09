@@ -160,3 +160,7 @@ historical evidence, not current support promises.
 ## Command-line automation
 
 Help and launch preview run offline. Ordinary actions still require the Windows app; the command line cannot read or submit hosted chats, bypass confirmation or the app lock, or inspect the active profile.
+
+## Settings search (row level, 2026-12-09)
+
+- Search now hides non-matching rows inside a section that only a row matched. The row words come from the live controls' labels, notes, and tool tips. Words inside drop-down lists are not row text — a closed drop-down is found by its label and tool tip, not by its choices. Runtime-unverified on a real Windows run, screen reader included.
