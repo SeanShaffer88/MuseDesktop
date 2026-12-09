@@ -17,8 +17,16 @@ The original beep/toast attention watcher is unchanged and remains observe-only.
 
 An ordinary local save/restart preserves consent; settings/backup imports, cloned/copied profiles, imported bundles and preference reset do not. No dependencies were added.
 
+## Troubleshooting
+
+Open **Diagnostics → Auto-accept troubleshooting** and run the read-only test while an approval card is on screen. `candidate` means the detector found one visible, unambiguous one-time action; `none`, `ambiguous`, `blocked` and `unrecognised` show why it did not qualify. The test never clicks and does not check the live scanner's stability or duplicate state. Copy output gives the profile switch, app lock, window/desktop/route gates, the latest automatic scan, the last non-empty result, the last dispatched action, and the current read-only probe. It contains no card text, profile ID or page URL.
+
+To observe the automatic action, close Diagnostics, keep the trusted chat visible and unlocked, and leave the approval waiting. The app scans every two seconds and requires the same candidate on two scans. Reopen Diagnostics afterwards and copy the latest output. `clicked` means the page action was dispatched; it does not prove Muse accepted it. The Windows live-page behavior still needs an on-device test.
+
 ## Verification
 
 `ApprovalAutoAcceptTests.cs` covers policy gates, opt-in persistence and import/copy/reset boundaries, controller coverage and observer separation. `node scripts/test-auto-approval.mjs` executes the shipped script against controlled DOM fixtures, including permanent/ambiguous requests, settlement, opt-out, duplicates/rerender, route/origin changes, forms, quotes and overlays. Both CI and Release execute it. Native Windows smoke verifies selected-profile binding, accessible name/help text and disabling without a warning.
 
-**Partially verified:** automated fixture and host checks are not a live signed-in Muse integration test or a manual screen-reader/secure-desktop test. Unknown provider markup fails closed; do not infer remote success from a logged dispatch.
+The troubleshooting probe uses the same recognition rules but never clicks or mutates the automation's duplicate-suppression state. Its output is generated locally and only copied when requested.
+
+**Partially verified:** automated fixtures and host checks are not a live signed-in Muse integration test or a manual screen-reader/secure-desktop test. Unknown provider markup fails closed; do not infer remote success from a logged dispatch or diagnostic result.

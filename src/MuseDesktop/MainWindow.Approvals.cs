@@ -137,10 +137,18 @@ public partial class MainWindow : Window
         _ => "unknown",
     };
 
-    /// <summary>Feed the page everything the profile asks for (R5B #201/#205 style, then the route's saved draft for #204) — called on the bridge's ready handshake, when the document the handshake came from is the one on screen.</summary>
+    /// <summary>Whether the named profile explicitly opted into one-time approval automation.</summary>
+    internal bool IsAutoAcceptApprovalEnabled(string profileId) =>
+        _settings.Profiles.Any(p => p.Id == profileId && p.AutoAcceptApprovalCards);
+
+    /// <summary>Whether the app or a profile-lock transition currently pauses approval actions.</summary>
+    internal bool IsApprovalAutomationLocked =>
+        _isLocked || _pendingProfileLockRecord is not null;
+
+    /// <summary>Current native consent gate for one-time approval automation.</summary>
     internal bool CanAutoAcceptApprovals(string profileId) =>
         !_isLocked && _pendingProfileLockRecord is null &&
-        _settings.Profiles.Any(p => p.Id == profileId && p.AutoAcceptApprovalCards);
+        IsAutoAcceptApprovalEnabled(profileId);
 
     internal void RecordAutoApprovalAttempt() =>
         _log.Info("Dispatched a one-time Approval-card click; server-side acceptance is not inferred.");

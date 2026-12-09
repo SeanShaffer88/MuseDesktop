@@ -7,11 +7,13 @@ const normalizeLines = text => text.replace(/\r\n/g, '\n');
 const source = normalizeLines(fs.readFileSync('src/MuseDesktop.Core/ApprovalAutoAccept.cs', 'utf8'));
 assert.equal(normalizeLines(source.replace(/\n/g, '\r\n')), source, 'Windows/LF source parity');
 const extract = name => {
-  const m = source.match(new RegExp(`public const string ${name} = """\\n([\\s\\S]*?)\\n        """;`));
+  const m = source.match(new RegExp(`(?:public|private) const string ${name} = """\\n([\\s\\S]*?)\\n        """;`));
   assert.ok(m, `missing shipped ${name}`);
   return m[1].split('\n').map(l => l.replace(/^        /, '')).join('\n');
 };
-const script = extract('Script'), reset = extract('ResetPendingScript');
+const template = extract('ScriptTemplate'), reset = extract('ResetPendingScript');
+const script = template.replace('__MD_DISPATCH__', 'true');
+const diagnosticScript = template.replace('__MD_DISPATCH__', 'false');
 let count = 0;
 class Element {
   constructor(tag, text = '', attrs = {}) {
@@ -57,7 +59,10 @@ function fixture(url = 'https://muse.ai/chat/test') {
     },
   };
   vm.createContext(context);
-  const run = (advance = 0) => { context.time += advance; return vm.runInContext(script, context, {timeout: 10000}); };
+  const run = (advance = 0, source = script) => {
+    context.time += advance;
+    return vm.runInContext(source, context, {timeout: 10000});
+  };
   return {body, context, run, reset: () => vm.runInContext(reset, context)};
 }
 function card(f, text = 'Allow once', {marker = 'approval-card', title = 'Approval required', y = 10} = {}) {
@@ -76,6 +81,20 @@ test('one-time card settles, clicks once, never clicks deny', () => {
   assert.equal(f.run(1000), 'pending'); assert.equal(f.run(600), 'clicked');
   assert.equal(c.yes.clicks, 1); assert.equal(c.no.clicks, 0);
   assert.equal(f.run(2000), 'duplicate');
+});
+test('read-only diagnostic recognizes a card without clicking or changing automation state', () => {
+  const f = fixture(), c = card(f);
+  assert.equal(f.run(0, diagnosticScript), 'candidate');
+  assert.equal(c.yes.clicks, 0);
+  assert.equal(c.no.clicks, 0);
+  assert.equal(f.context.window.__mdOneTimeApproval, undefined);
+});
+test('read-only diagnostic reports no card and ambiguous cards without clicking', () => {
+  const empty = fixture();
+  assert.equal(empty.run(0, diagnosticScript), 'none');
+  const multiple = fixture(), first = card(multiple), second = card(multiple, 'Approve once', {y: 250});
+  assert.equal(multiple.run(0, diagnosticScript), 'ambiguous');
+  assert.equal(first.yes.clicks + second.yes.clicks, 0);
 });
 for (const text of ['Allow once','Approve','Approve once','Approve this request','Allow this time','Permitir una vez','Aprobar']) {
   test(`recognized single-use label ${text}`, () => {

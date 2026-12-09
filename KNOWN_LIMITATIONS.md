@@ -6,6 +6,7 @@
 - Controlled, source-derived DOM cases and native Settings smoke cover the implementation. Live signed-in Muse markup, assistive-technology operation and secure-desktop transitions have not been manually verified; markup changes fail closed and may leave cards for manual approval.
 - Requires a visible chat on the unlocked Default input desktop, not tray/minimized/covered/off-screen content, browser/Windows prompts, authentication pages, frames or forms. Plain Allow without a separate permanent alternative, generic Yes, unknown/localized labels and multiple simultaneous candidates remain manual.
 - React reusing an already-clicked card/action node or an identical recent request without a unique `data-request-id` / `data-approval-id` is deliberately treated as ambiguous, not retried. Page-local duplicate digests are bounded to 128; no card content crosses to native storage/logs. A click dispatch does not prove remote acceptance.
+- Diagnostics now show the current safety gates, latest in-memory scan result and a read-only card probe. The probe does not click; the latest scan is useful only after the modal Diagnostics window closes and the live page runs again. It still cannot confirm server-side acceptance or replace a real Windows/Muse test.
 - Importing settings/backups, profile copying and preference reset revoke this opt-in. An ordinary local save/relaunch preserves it. Imported profile bundles also start off.
 
 Honest list of what MuseDesktop does not do or has not proven yet. Kept current as work proceeds.
@@ -21,6 +22,10 @@ historical evidence, not current support promises.
 
 ## Verification status
 
+- **More menu and Settings restyle: not visually verified on Windows yet.**
+  The menu preserves the existing actions and gets a repinned source-level
+  tab order, but submenu placement, minimum-size fit, and high-contrast colors
+  still need a real Windows 11 pass.
 - **Dual workbench: interactive Windows behavior unverified.**
   All twenty requested additions are implemented; automated/source
   tests are not a claim of a live Muse or retail Windows 11 pass.
