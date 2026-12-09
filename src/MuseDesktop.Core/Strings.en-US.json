@@ -1506,6 +1506,8 @@
   "set.restore_settings_caption": "Restore settings backup",
   "set.backup_read_failed": "That backup couldn't be read ({0}).",
   "set.backup_not_settings": "That backup isn't a settings file MuseDesktop can use ({0}).",
+  "set.import_backup_failed": "The current settings couldn't be backed up, so nothing was imported ({0}).",
+  "set.import_done_restart": "Settings imported — choose OK to apply them. Restart MuseDesktop to apply the profile or language change.",
   "set.settings_restored": "Settings restored from the {0:yyyy-MM-dd HH:mm} backup — review them, then OK to apply.",
   "set.restore_downloads_body": "Restore the downloads history from the {0:yyyy-MM-dd HH:mm} backup?\n\nThe current history file is replaced. The Downloads window shows the restored history next time it opens.",
   "set.restore_downloads_caption": "Restore downloads history",

@@ -804,6 +804,17 @@ public sealed class WindowPlacement
 /// </summary>
 public static class SettingsStore
 {
+    /// <summary>
+    /// The newest settings schema this build can read. The shell
+    /// stamps every settings file it saves with schema 2 (App bumps
+    /// the loaded value at startup: schema 1 files are pre-v0.9.0
+    /// files, repaired by Sanitized like every other load). An import
+    /// that names a HIGHER schema was written by a newer build whose
+    /// fields this build cannot know — TryImport refuses it in plain
+    /// words rather than silently dropping the parts it cannot read.
+    /// </summary>
+    public const int CurrentSchemaVersion = 2;
+
     private static readonly JsonSerializerOptions Options = new()
     {
         WriteIndented = true,
@@ -860,6 +871,11 @@ public static class SettingsStore
             if (parsed is null)
             {
                 error = "That file doesn't contain MuseDesktop settings.";
+                return false;
+            }
+            if (parsed.SchemaVersion > CurrentSchemaVersion)
+            {
+                error = $"That file was written by a newer version of MuseDesktop (settings format {parsed.SchemaVersion}). Update MuseDesktop first, then import it.";
                 return false;
             }
             settings = parsed.Sanitized();

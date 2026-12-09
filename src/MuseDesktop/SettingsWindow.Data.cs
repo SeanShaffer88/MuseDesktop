@@ -403,10 +403,24 @@ public partial class SettingsWindow
             ImportNote.Text = error ?? Strings.Get("set.bundle_import_failed");
             return;
         }
+        // The import replaces the saved settings when OK applies the
+        // working clone, so the current saved file is backed up FIRST
+        // (Core's transfer contract) — no backup, no import.
+        if (!SettingsTransfer.WritePreImportBackup(AppPaths.SettingsPath, DateTimeOffset.Now, out var backupPath, out var backupError))
+        {
+            ImportNote.Text = Strings.Format("set.import_backup_failed", backupError);
+            _log.Warn($"Settings import aborted — pre-import backup failed: {backupError}");
+            return;
+        }
+        var restartRecommended = SettingsTransfer.RestartRecommended(_working, imported);
         CopySettingsInto(imported, _working);
         LoadControls();
-        ImportNote.Text = Strings.Get("ui.settings_imported_choose_ok_to_apply");
-        _log.Info("Settings imported from Settings window");
+        ImportNote.Text = restartRecommended
+            ? Strings.Get("set.import_done_restart")
+            : Strings.Get("ui.settings_imported_choose_ok_to_apply");
+        _log.Info(backupPath is null
+            ? "Settings imported from Settings window (no prior settings file to back up)"
+            : $"Settings imported from Settings window (pre-import backup: {Path.GetFileName(backupPath)})");
     }
     /// <summary>Overwrite every field of <paramref name="target"/> with <paramref name="source"/>'s (the window keeps editing the same clone).</summary>
     private static void CopySettingsInto(AppSettings source, AppSettings target)

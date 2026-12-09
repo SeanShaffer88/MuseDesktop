@@ -1401,6 +1401,8 @@
   "set.backup_kind_downloads": "Historial de descargas",
   "set.backup_kind_settings": "Configuración",
   "set.backup_not_settings": "Esa copia no es un archivo de configuración que MuseDesktop pueda usar ({0}).",
+  "set.import_backup_failed": "No se pudo hacer una copia de la configuración actual, así que no se importó nada ({0}).",
+  "set.import_done_restart": "Configuración importada — elige Aceptar para aplicarla. Reinicia MuseDesktop para aplicar el cambio de perfil o idioma.",
   "set.backup_read_failed": "Esa copia no se pudo leer ({0}).",
   "set.backup_row": "{0} — {1:yyyy-MM-dd HH:mm}",
   "set.backup_tip_downloads": "Sustituir el archivo del historial de descargas por esta copia",
