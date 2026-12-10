@@ -1,5 +1,14 @@
 # MuseDesktop
 
+Keep Muse chats in a dedicated Windows 11 window with separate profiles and views.
+
+Choose the Windows x64 installer or portable edition. This is an independent client for the online service; local preferences do not make chats offline.
+
+[Downloads](https://github.com/SeanShaffer88/MuseDesktop/releases)
+
+<details>
+<summary>Full guide and reference</summary>
+
 A native Windows desktop client for [Muse](https://muse.ai) — Meta's personal AI agent.
 
 Muse ships apps for iOS, Android and macOS, and a web app at muse.ai — but no Windows app. MuseDesktop fills that gap: a small, focused Windows program that keeps Muse one click away, signed in, with the desktop behaviors a browser tab can't give you.
@@ -176,3 +185,5 @@ Issues and pull requests are welcome. Keep changes small and focused, put testab
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+</details>
