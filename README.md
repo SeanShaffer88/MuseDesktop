@@ -2,12 +2,43 @@
 
 Keep Muse chats in a dedicated Windows 11 window with separate profiles and views.
 
+**On this page:** [Start here](#start-here) · [Screenshots](#app-preview) · [Guide](#help-and-reference)
+
+## Start here
+
 Choose the Windows x64 installer or portable edition. This is an independent client for the online service; local preferences do not make chats offline.
 
 [Downloads](https://github.com/SeanShaffer88/MuseDesktop/releases)
 
+## Requirements
+
+- Windows 11 on an x64 PC (build 22000 or newer). Windows 10, ARM64 and Windows-on-ARM emulation are not supported.
+- The Microsoft Edge **WebView2 Runtime** — usually preinstalled on Windows 11. If it's missing, MuseDesktop tells you and links you to Microsoft's installer.
+- Nothing else: the download is **self-contained** — the .NET 10 runtime is bundled in, so there is no separate .NET install.
+
+## Install
+
+**Installer (recommended):** download `MuseDesktop-Setup-vX.Y.Z-x64.exe` from the [Releases](../../releases) page and run it on Windows 11 x64. It's a per-user install (no admin needed), built with [CrimsonInstall](https://github.com/SeanShaffer88/CrimsonInstall): program in `%LOCALAPPDATA%\Programs\MuseDesktop` (you can pick a different folder), Desktop and Start Menu shortcuts (either can be unticked in the installer), and an entry in Apps & Features for uninstalling. `musedesktop://` links are registered from the toggle in Settings → Behavior (see *Command line & links*). Uninstalling always keeps your settings and sign-in data. Close MuseDesktop before running the installer over an existing copy. A legacy winget manifest is retained in `packaging/winget/` but **not yet submitted** — `winget install MuseDesktop` is not live yet.
+
+**Portable (PortableApps.com):** download `MuseDesktopPortable_X.Y.Z.paf.exe`, run it, and pick a folder — MuseDesktop is set up there as a portable app, sign-in included, and works with the PortableApps Platform. Installing a newer package over the old one keeps your settings and sign-in (the `Data` folder is preserved). A portable copy checks for updates at launch and prompts you to download the new portable installer — it never installs updates itself.
+
+Either way: the app is not code-signed yet, so Windows SmartScreen may warn on first run — choose **More info → Run anyway**. Your data folders (`%APPDATA%\MuseDesktop` and `%LOCALAPPDATA%\MuseDesktop`) hold settings and sign-in profiles; deleting them signs you out.
+
+## App preview
+
+![MuseDesktop main window](docs/screenshots/main-window.png)
+
 <details>
-<summary>Full guide and reference</summary>
+<summary>More screenshots</summary>
+
+![MuseDesktop: settings](docs/screenshots/settings.png)
+
+</details>
+
+## Help and reference
+
+<details>
+<summary>Usage and troubleshooting</summary>
 
 A native Windows desktop client for [Muse](https://muse.ai) — Meta's personal AI agent.
 
@@ -70,20 +101,6 @@ Still to capture from a real run:
 2. A file downloading from Muse, showing the status-bar progress % and ETA (and the ✕ cancel button).
 3. The tray icon's right-click menu.
 
-## Requirements
-
-- Windows 11 on an x64 PC (build 22000 or newer). Windows 10, ARM64 and Windows-on-ARM emulation are not supported.
-- The Microsoft Edge **WebView2 Runtime** — usually preinstalled on Windows 11. If it's missing, MuseDesktop tells you and links you to Microsoft's installer.
-- Nothing else: the download is **self-contained** — the .NET 10 runtime is bundled in, so there is no separate .NET install.
-
-## Install
-
-**Installer (recommended):** download `MuseDesktop-Setup-vX.Y.Z-x64.exe` from the [Releases](../../releases) page and run it on Windows 11 x64. It's a per-user install (no admin needed), built with [CrimsonInstall](https://github.com/SeanShaffer88/CrimsonInstall): program in `%LOCALAPPDATA%\Programs\MuseDesktop` (you can pick a different folder), Desktop and Start Menu shortcuts (either can be unticked in the installer), and an entry in Apps & Features for uninstalling. `musedesktop://` links are registered from the toggle in Settings → Behavior (see *Command line & links*). Uninstalling always keeps your settings and sign-in data. Close MuseDesktop before running the installer over an existing copy. A legacy winget manifest is retained in `packaging/winget/` but **not yet submitted** — `winget install MuseDesktop` is not live yet.
-
-**Portable (PortableApps.com):** download `MuseDesktopPortable_X.Y.Z.paf.exe`, run it, and pick a folder — MuseDesktop is set up there as a portable app, sign-in included, and works with the PortableApps Platform. Installing a newer package over the old one keeps your settings and sign-in (the `Data` folder is preserved). A portable copy checks for updates at launch and prompts you to download the new portable installer — it never installs updates itself.
-
-Either way: the app is not code-signed yet, so Windows SmartScreen may warn on first run — choose **More info → Run anyway**. Your data folders (`%APPDATA%\MuseDesktop` and `%LOCALAPPDATA%\MuseDesktop`) hold settings and sign-in profiles; deleting them signs you out.
-
 ## Where things live
 
 | What | Where |
@@ -123,6 +140,15 @@ In **portable mode** (an empty `portable.txt` beside the exe), Settings, Downloa
 | Ctrl+Alt+M | **Global** show/hide — works from any app: brings MuseDesktop forward, or hides it to the tray (v1.0.0; changeable, see below) |
 
 The Settings, Downloads, and Home keys can be changed in **Settings → Keyboard & accessibility** (click a key, press the new combination). That section also holds the **Reduce motion** setting (Follow Windows / On / Off — it quiets the taskbar attention flash) and the **global hotkey**: registered with Windows itself, so it works while any app has focus — press it to show MuseDesktop, press it again to hide it. It can be changed or turned off in the same section; it must include Ctrl or Alt, it can't share a combination with an in-app shortcut, and if another app already owns the combination, the section says so plainly. While the app is locked, the hotkey only ever shows the lock screen. Version 0.10.0 also adds a shell accessibility pass — visible focus everywhere, Windows High Contrast support, screen-reader announcements for downloads and updates, and focus that returns to where you were after dialogs close.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
+
+</details>
+
+<details>
+<summary>Build, tests and automation</summary>
 
 ## Command line & links
 
@@ -181,9 +207,5 @@ Architecture: `MuseDesktop.Core` holds all testable logic (URL policy, settings,
 ## Contributing
 
 Issues and pull requests are welcome. Keep changes small and focused, put testable logic in `MuseDesktop.Core` with tests, and run the project gate before opening a PR: `dotnet build MuseDesktop.sln -c Release` with zero errors and the full core test suite passing (see [AGENTS.md](AGENTS.md)). By contributing, you agree your work ships under the project's MIT license.
-
-## License
-
-MIT — see [LICENSE](LICENSE).
 
 </details>
