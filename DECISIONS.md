@@ -1,5 +1,10 @@
 # Decisions
 
+## 2026-12-12 - Give MuseDesktop its own small icon
+
+- A light speech bubble with a plum M keeps the recognizable letter without the shared black tile and red underline. The 16 px frame uses its own layout. The app and both installer paths still use the same source icon; the PAF banner also uses the new mark.
+- Run `python scripts/render-brand-icons.py` on Windows with Pillow 13.0 and Segoe UI to regenerate. Use `--check` to compare generated assets with the checked-in files. No new build dependency. The tray overlay rules and the desktop theme are unchanged. A Setup with a synthetic file was packed with the same hash-pinned CrimsonInstall as the release workflow. Its PE icon resources matched all seven ICO frames. This did not test an installed or portable build.
+
 ## 2026-12-09 — CI proves the first-run path
 
 - **The gap.** A fresh profile's first launch must create the settings file and run the first-run path; a later launch must skip it. The trigger (the shell reads `!FirstRunCompleted` at startup) and the completion (the wizard's exit records the flag and saves) stood Unverified: the wizard is a modal window, so a headless run can neither show it nor click Save or Skip, and the smoke path never meets the flow.
