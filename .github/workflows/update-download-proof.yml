@@ -44,8 +44,8 @@ jobs:
           # installed copy reads 2.6.8 in Apps & Features and in the
           # exe — the version its update check compares against.
           New-Item -ItemType Directory -Force proof | Out-Null
-          $stub = Join-Path $env:RUNNER_TEMP "CrimsonInstall-v0.14.0-x64-Setup.exe"
-          Invoke-WebRequest "https://github.com/SeanShaffer88/CrimsonInstall/releases/download/v0.14.0/CrimsonInstall-v0.14.0-x64-Setup.exe" -OutFile $stub
+          $stub = Join-Path $env:RUNNER_TEMP "CrimsonInstall-v0.16.1-x64-Setup.exe"
+          Invoke-WebRequest "https://github.com/SeanShaffer88/CrimsonInstall/releases/download/v0.16.1/CrimsonInstall-v0.16.1-x64-Setup.exe" -OutFile $stub
           & packaging/build-setup.ps1 -PayloadDir stage-old -Version 2.6.8 -StubPath $stub -OutputDir proof -OutputName "old-setup.exe"
           if (-not $?) { throw "Old Setup build failed." }
       - name: Prove the update download and verify
