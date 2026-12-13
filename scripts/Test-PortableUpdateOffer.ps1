@@ -47,10 +47,20 @@ param(
     [Parameter(Mandatory = $true)]
     [string] $OldPafPath,
 
-    [string] $ExpectedPackageName = 'MuseDesktopPortable_2.6.9.paf.exe'
+    [string] $ExpectedPackageName = ''
 )
 
 $ErrorActionPreference = 'Stop'
+
+# The check under test offers whatever release is Latest today, so read
+# that tag rather than hardcode one that the next release makes stale.
+function Get-LatestTag {
+    $r = Invoke-WebRequest 'https://github.com/SeanShaffer88/MuseDesktop/releases/latest' -Method Head -TimeoutSec 60
+    $tag = $r.BaseResponse.RequestMessage.RequestUri.Segments[-1]
+    if ($tag -notmatch '^v\d+\.\d+\.\d+$') { throw "Could not read the latest release tag (got '$tag')." }
+    return $tag
+}
+if (-not $ExpectedPackageName) { $ExpectedPackageName = "MuseDesktopPortable_$((Get-LatestTag).TrimStart('v')).paf.exe" }
 
 $legs = [ordered]@{
     stand = @{ Pass = $false; Note = 'not reached' }

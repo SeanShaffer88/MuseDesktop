@@ -48,11 +48,22 @@ param(
     [string] $OldSetupPath,
 
     [string] $OldVersion = '2.6.8',
-    [string] $ExpectedTag = 'v2.6.9',
-    [string] $ExpectedInstallerName = 'MuseDesktop-Setup-v2.6.9-x64.exe'
+    [string] $ExpectedTag = '',
+    [string] $ExpectedInstallerName = ''
 )
 
 $ErrorActionPreference = 'Stop'
+
+# The check under test offers whatever release is Latest today, so read
+# that tag rather than hardcode one that the next release makes stale.
+function Get-LatestTag {
+    $r = Invoke-WebRequest 'https://github.com/SeanShaffer88/MuseDesktop/releases/latest' -Method Head -TimeoutSec 60
+    $tag = $r.BaseResponse.RequestMessage.RequestUri.Segments[-1]
+    if ($tag -notmatch '^v\d+\.\d+\.\d+$') { throw "Could not read the latest release tag (got '$tag')." }
+    return $tag
+}
+if (-not $ExpectedTag) { $ExpectedTag = Get-LatestTag }
+if (-not $ExpectedInstallerName) { $ExpectedInstallerName = "MuseDesktop-Setup-$ExpectedTag-x64.exe" }
 
 $legs = [ordered]@{
     stand    = @{ Pass = $false; Note = 'not reached' }

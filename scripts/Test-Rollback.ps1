@@ -250,20 +250,21 @@ function Click-Button($Button) {
 function Advance-ToButton([System.Diagnostics.Process] $Process, [string] $Text, [int] $TimeoutSeconds) {
     # Walk the installer's views to the view that holds $Text. The
     # window opens on a first view whose buttons are Continue and
-    # Read License; Install stands on a later view. While Continue
-    # stands and the target does not, click Continue and poll the
-    # next view. One bounded wait covers the whole walk.
+    # Read License; the install button stands on a later view. Since
+    # CrimsonInstall 0.16, both read Update over an installed copy.
+    # While the target does not stand, click whichever of those does
+    # and poll the next view. One bounded wait covers the whole walk.
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
     while ((Get-Date) -lt $deadline) {
         if ($Process.HasExited) { return $null }
         $continueButton = $null
         foreach ($button in (Get-WindowButtons $Process)) {
             if ($button.Text -eq $Text) { return $button }
-            if ($button.Text -eq 'Continue') { $continueButton = $button }
+            if ($button.Text -in 'Continue', 'Update', 'Install') { $continueButton = $button }
         }
         if ($continueButton) {
             Click-Button $continueButton
-            Write-Host 'Clicked Continue. Waiting for the next view.'
+            Write-Host "Clicked $($continueButton.Text). Waiting for the next view."
         }
         Start-Sleep -Seconds 2
     }
@@ -352,52 +353,42 @@ try {
     }
 
     # 4. restore — start the kept installer the way Diagnostics starts
-    # it: shell execute, no arguments. Walk its views to Install (the
-    # first view offers Continue and Read License only), click
-    # Install, then click "Install older version" on the downgrade
-    # prompt, and judge the end state the rollback exists for: the
+    # it: shell execute, no arguments. Walk its views, then click "Install
+    # older version" on the downgrade prompt, and judge the end state the rollback exists for: the
     # installed version is the prior release again.
     if ($legs.keep.Pass) {
         Write-Host "Launching the kept installer with no arguments: $keptPath"
         $windowProcess = Start-Process -FilePath $keptPath -PassThru
 
-        $installButton = Advance-ToButton $windowProcess 'Install' 120
-        if (-not $installButton) {
+        $promptButton = Advance-ToButton $windowProcess 'Install older version' 120
+        if (-not $promptButton) {
             $seen = ($script:SeenButtonTexts | Sort-Object) -join '; '
-            $legs.restore = @{ Pass = $false; Note = "no Install button appeared in the kept installer's window (buttons seen: $seen)" }
+            $legs.restore = @{ Pass = $false; Note = "the downgrade prompt did not appear in the kept installer's window (buttons seen: $seen)" }
         } else {
-            Click-Button $installButton
-            Write-Host 'Clicked Install. Waiting for the downgrade prompt.'
-            $promptButton = Advance-ToButton $windowProcess 'Install older version' 120
-            if (-not $promptButton) {
-                $seen = ($script:SeenButtonTexts | Sort-Object) -join '; '
-                $legs.restore = @{ Pass = $false; Note = "the downgrade prompt did not appear after Install (buttons seen: $seen)" }
+            Click-Button $promptButton
+            Write-Host 'Clicked "Install older version". Waiting for the install to land.'
+            $state = Wait-ForInstalledVersion $PreviousVersion 300
+            if (-not (Test-StateIsVersion $state $PreviousVersion)) {
+                $legs.restore = @{ Pass = $false; Note = "the installed version does not read $PreviousVersion after the prompt (file $($state.FileVersion), Apps & Features $($state.DisplayVersion))" }
             } else {
-                Click-Button $promptButton
-                Write-Host 'Clicked "Install older version". Waiting for the install to land.'
-                $state = Wait-ForInstalledVersion $PreviousVersion 300
-                if (-not (Test-StateIsVersion $state $PreviousVersion)) {
-                    $legs.restore = @{ Pass = $false; Note = "the installed version does not read $PreviousVersion after the prompt (file $($state.FileVersion), Apps & Features $($state.DisplayVersion))" }
-                } else {
-                    # The install landed. Let the installer end: wait
-                    # for its process, click a finish button if one
-                    # stands, then close what is left.
-                    if (-not $windowProcess.HasExited) {
-                        $windowProcess.WaitForExit(60000) | Out-Null
-                    }
-                    if (-not $windowProcess.HasExited) {
-                        foreach ($label in @('Close', 'Finish')) {
-                            $finishButton = Wait-ForButton $windowProcess $label 10
-                            if ($finishButton) { Click-Button $finishButton; break }
-                        }
-                        $windowProcess.WaitForExit(30000) | Out-Null
-                    }
-                    if (-not $windowProcess.HasExited) {
-                        Stop-Process -Id $windowProcess.Id -Force -ErrorAction SilentlyContinue
-                        $windowProcess.WaitForExit(30000) | Out-Null
-                    }
-                    $legs.restore = @{ Pass = $true; Note = "the kept installer starts with no arguments, as Diagnostics starts it; the driver clicks Install, then Install older version on the downgrade prompt; the installed version reads $PreviousVersion again (file $($state.FileVersion), Apps & Features $($state.DisplayVersion))" }
+                # The install landed. Let the installer end: wait
+                # for its process, click a finish button if one
+                # stands, then close what is left.
+                if (-not $windowProcess.HasExited) {
+                    $windowProcess.WaitForExit(60000) | Out-Null
                 }
+                if (-not $windowProcess.HasExited) {
+                    foreach ($label in @('Close', 'Finish')) {
+                        $finishButton = Wait-ForButton $windowProcess $label 10
+                        if ($finishButton) { Click-Button $finishButton; break }
+                    }
+                    $windowProcess.WaitForExit(30000) | Out-Null
+                }
+                if (-not $windowProcess.HasExited) {
+                    Stop-Process -Id $windowProcess.Id -Force -ErrorAction SilentlyContinue
+                    $windowProcess.WaitForExit(30000) | Out-Null
+                }
+                $legs.restore = @{ Pass = $true; Note = "the kept installer starts with no arguments, as Diagnostics starts it; the driver clicks through the views, then Install older version on the downgrade prompt; the installed version reads $PreviousVersion again (file $($state.FileVersion), Apps & Features $($state.DisplayVersion))" }
             }
         }
         if ($windowProcess -and -not $windowProcess.HasExited) {

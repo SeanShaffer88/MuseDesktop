@@ -6,7 +6,7 @@ name: Rollback proof
 # guard refuses it, then start it the way Diagnostics starts it (no
 # arguments) and drive its window through the downgrade prompt to a
 # finished rollback. Both Setups are built through the release path
-# (dotnet publish to stage, the pinned CrimsonInstall v0.14.0 stub,
+# (dotnet publish to stage, the pinned CrimsonInstall v0.17.0 stub,
 # packaging/build-setup.ps1): the current Setup at the tree version,
 # the prior Setup as the same tree build stamped one release back
 # (build-setup.ps1 -Version). The driver script is
@@ -50,8 +50,8 @@ jobs:
           # version, so its installer carries the v0.14.0 downgrade
           # prompt and reads as the rollback target.
           New-Item -ItemType Directory -Force proof | Out-Null
-          $stub = Join-Path $env:RUNNER_TEMP "CrimsonInstall-v0.14.0-x64-Setup.exe"
-          Invoke-WebRequest "https://github.com/SeanShaffer88/CrimsonInstall/releases/download/v0.14.0/CrimsonInstall-v0.14.0-x64-Setup.exe" -OutFile $stub
+          $stub = Join-Path $env:RUNNER_TEMP "CrimsonInstall-v0.17.0-x64-Setup.exe"
+          Invoke-WebRequest "https://github.com/SeanShaffer88/CrimsonInstall/releases/download/v0.17.0/CrimsonInstall-v0.17.0-x64-Setup.exe" -OutFile $stub
           & packaging/build-setup.ps1 -PayloadDir stage -Version $env:VERSION -StubPath $stub -OutputDir proof -OutputName "current-setup.exe"
           if (-not $?) { throw "Current Setup build failed." }
           & packaging/build-setup.ps1 -PayloadDir stage -Version $env:PREVIOUS_VERSION -StubPath $stub -OutputDir proof -OutputName "previous-setup.exe"
