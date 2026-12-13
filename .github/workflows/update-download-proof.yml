@@ -3,7 +3,7 @@ name: Update download proof
 # Proves the front half of an installed update on a hosted Windows
 # runner: install the tree Setup stamped as v2.6.8, then run the
 # installed copy headless (--update-download-test) against the real
-# repo. The current Latest release is v2.6.9, so the check has a
+# repo. The current Latest release is newer than v2.6.8, so the check has a
 # newer release to find; the copy must download its installer into
 # the updates folder and verify the hash against the release's
 # SHA256SUMS.txt — and install nothing, so the installed version

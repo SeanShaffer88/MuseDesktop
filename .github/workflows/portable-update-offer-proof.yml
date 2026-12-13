@@ -4,7 +4,7 @@ name: Portable update offer proof
 # the tree app stamped as v2.6.8, wrap it as that version's portable
 # package, stand it by inert extraction with a marker in Data, and run
 # one headless update check (--update-check-test) against the real
-# repo. The current Latest release is v2.6.9, so the check has a newer
+# repo. The current Latest release is newer than v2.6.8, so the check has a newer
 # release to find; the proof reads the offer back from run.log and
 # checks it names the portable package, never the Setup installer,
 # and that nothing was downloaded. The driver script is
