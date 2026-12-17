@@ -4,6 +4,12 @@ All notable changes to MuseDesktop. Format follows Keep a Changelog; versions us
 
 Versions 0.6.0–0.14.0 below were internal development builds of the 100-enhancement program; they were never published as releases. Everything in them shipped together as **1.0.0** (2026-10-24).
 
+## [Unreleased]
+
+### Changed
+
+- MuseDesktop has a plum speech-bubble icon. The small version is easier to read on the taskbar.
+
 ## [2.6.10] - 2026-12-09
 
 ### Added

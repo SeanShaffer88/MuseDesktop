@@ -1,5 +1,7 @@
 # Known limitations
 
+- **Refreshed app icon:** asset sizes and static previews were checked on Windows. Pinned-taskbar icon cache refresh, live tray overlays, and the next Setup and portable packages still need verification.
+
 ## Optional one-time approval automation — partially verified
 
 - Default off; all recognized one-time operation types are eligible only after explicit per-profile opt-in. This can authorize consequential actions without review. Use trusted chats; disabling only prevents future attempts.
